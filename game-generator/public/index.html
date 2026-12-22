@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한줄게임</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계"><span class="on" aria-current="step">1 만들기</span><span>2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
+<main>
+<section class="stack" style="flex: 1 1 540px">
+<h1>어떤 게임을 만들까요?</h1>
+<label class="field">주제<input type="text" id="topic" maxlength="100" value="교수님 피해 도망가는 학생"></label>
+<div class="field">장르<div class="row" id="genre"></div></div>
+<div class="field">시점<div class="row" id="camera"></div></div>
+<div class="field">그래픽<div class="row" id="quality"></div></div>
+<div class="field"><label for="detail">세부 요청 <small>(선택)</small></label><textarea id="detail" rows="3" maxlength="1000" placeholder="넣고 싶은 규칙이나 분위기를 적어주세요"></textarea><div class="row" id="hints"></div></div>
+</section>
+<section class="stack" style="flex: 1 1 560px">
+<div class="console"><canvas id="preview" role="img" aria-label="시점과 그래픽 미리보기"></canvas><p id="summary"></p></div>
+<p class="muted">시점과 그래픽을 고르면 화면이 이렇게 달라져요. 캐릭터와 배경은 AI가 주제에 맞춰 새로 그려요.</p>
+<button class="btn" id="go">게임 만들기</button>
+<div class="status" id="status" role="status" hidden></div>
+<div class="field" id="recent" hidden>최근에 만든 게임<div class="row" id="games"></div></div>
+</section>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+const OPTIONS = {
+  genre: [['shooting', '슈팅'], ['racing', '레이싱'], ['', '플래시 (준비 중)'], ['', '퍼즐 (준비 중)'], ['', '리듬 (준비 중)']],
+  camera: [['back', '3인칭 백뷰'], ['shoulder', '3인칭 숄더뷰'], ['top', '탑뷰'], ['quarter', '쿼터뷰'], ['side', '사이드뷰']],
+  quality: [['low', '하'], ['mid', '중'], ['high', '상']]
+};
+const pick = { genre: 'shooting', camera: 'back', quality: 'high' };
+const game = HanGame.create($('preview'), { ...pick, hud: false, at: 16 });
+function render() {
+  for (const [key, list] of Object.entries(OPTIONS)) {
+    $(key).replaceChildren(...list.map(([id, label]) => { const b = make('button', { type: 'button', className: 'chip', textContent: label, disabled: !id, onclick: () => { pick[key] = id; game.set(pick); render(); $(key).querySelector('[aria-pressed=true]').focus(); } }); b.setAttribute('aria-pressed', id === pick[key]); return b; }));
+  }
+  $('summary').textContent = Object.entries(OPTIONS).map(([k, l]) => (k === 'quality' ? '그래픽 ' : '') + l.find((o) => o[0] === pick[k])[1]).join(' · ');
+}
+render();
+$('hints').append(...['밤 배경으로', '목숨 5개', '점점 빨라지게'].map((t) => make('button', { type: 'button', className: 'hint', textContent: '+ ' + t, onclick: () => { const d = $('detail'); d.value = d.value ? d.value + ', ' + t : t; } })));
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  try {
+    const { job } = await api('games', { ...pick, topic: $('topic').value, detail: $('detail').value });
+    const meta = await wait(job, (m) => status($('status'), m));
+    location.href = 'studio.html?id=' + meta.id;
+  } catch (e) { status($('status'), e.message, true); $('go').disabled = false; }
+};
+api('games').then((l) => { $('recent').hidden = !l.length; $('games').append(...l.slice(0, 6).map((g) => make('a', { className: 'hint row', href: 'studio.html?id=' + g.id, textContent: g.title, style: 'text-decoration:none;color:inherit;font-weight:500' }))); }).catch(() => {});
+api('state').then((s) => { if (s.practice) status($('status'), '연습 모드예요. AI 없이 예시 게임이 나와요.'); }).catch(() => {});
+</script>
+</body>
+</html>

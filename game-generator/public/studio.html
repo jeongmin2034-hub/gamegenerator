@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수정하기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계" id="steps"><span>1 만들기</span><span class="on">2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
+<main style="gap: 32px">
+<section class="stack" style="flex: 999 1 640px">
+<div class="row" style="justify-content: space-between"><h1 id="title" style="font-size: 32px"></h1><span class="muted" id="info" style="font-weight: 600"></span></div>
+<iframe class="stage" id="stage" title="게임" sandbox="allow-scripts" allow="autoplay"></iframe>
+<div class="row"><b>버전</b><span class="row" id="versions"></span></div>
+<div class="panel done">
+<div><b id="doneText">지금 버전이 마음에 들면 마무리하세요</b>
+<label class="check"><input type="checkbox" id="video">힉스필드로 AI 애니메이션 예고편도 만들기</label>
+<label class="check" id="hdBox" hidden><input type="checkbox" id="hd">1080p로 만들기 (37.5크레딧). 끄면 720p (15크레딧)</label></div>
+<button class="btn" id="finish">트레일러·소개 페이지 만들기</button>
+</div>
+<div class="panel done" id="result" hidden>
+<b id="resultText">소개 페이지가 완성됐어요</b>
+<div class="row"><a class="btn plain" id="open" target="_blank" rel="noopener">소개 페이지 보기</a><button class="btn plain" id="copy" hidden>주소 복사</button><button class="btn" id="publish">학과에 공개</button></div>
+</div>
+<div class="status" id="status" role="status" hidden></div>
+</section>
+<section class="panel chat" aria-label="수정 채팅">
+<h2>AI에게 수정 요청</h2>
+<div class="log" id="log" aria-live="polite"></div>
+<form id="form"><label class="field">바꾸고 싶은 점<textarea id="ask" rows="3" maxlength="1000" placeholder="예: 보스를 더 크고 웃기게 그려줘"></textarea></label><button class="btn dark" id="send">수정하기</button></form>
+</section>
+</main>
+<script src="app.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+const NAMES = { shooting: '슈팅', racing: '레이싱', back: '3인칭 백뷰', shoulder: '3인칭 숄더뷰', top: '탑뷰', quarter: '쿼터뷰', side: '사이드뷰', low: '하', mid: '중', high: '상' };
+let meta, version;
+const busy = (on) => { for (const b of ['send', 'finish', 'publish']) $(b).disabled = on; };
+const step = (n) => [...$('steps').children].forEach((s, i) => s.classList.toggle('on', i === n));
+function show(v) {
+  version = v;
+  $('stage').src = '/games/' + id + '/v' + v + '/game.html';
+  $('versions').replaceChildren(...meta.versions.map((x) => { const b = make('button', { type: 'button', className: 'chip', textContent: x.n === 1 ? '1 처음 만든 게임' : x.n + ' ' + (x.ask.length > 12 ? x.ask.slice(0, 12) + '…' : x.ask), onclick: () => show(x.n) }); b.setAttribute('aria-pressed', x.n === v); return b; }));
+}
+function render() {
+  $('title').textContent = meta.title; document.title = meta.title;
+  $('info').textContent = NAMES[meta.genre] + ' · ' + NAMES[meta.camera] + ' · 그래픽 ' + NAMES[meta.quality];
+  const line = (label, list) => (list.length ? [make('b', { textContent: label }), make('ul', {}, ...list.map((t) => make('li', { textContent: t })))] : []);
+  $('log').replaceChildren(...meta.versions.flatMap((v) => [make('div', { className: 'me', textContent: v.ask }), make('div', { className: 'ai' }, make('div', { textContent: '버전 ' + v.n + ' 완성', style: 'font-weight:700' }), ...line('반영', v.applied), ...line('반영 못 함', v.skipped))]));
+  $('log').scrollTop = 1e6;
+  $('result').hidden = !meta.final;
+  if (meta.final) { $('open').href = '/games/' + id + '/final/intro.html'; $('resultText').textContent = meta.published ? '학과에 공개했어요' : '버전 ' + meta.final + '의 소개 페이지가 완성됐어요'; }
+  $('copy').hidden = !meta.published; $('publish').hidden = !!meta.published;
+  if (meta.published) $('open').href = meta.published;
+  step(meta.published ? 3 : meta.final ? 2 : 1);
+}
+async function work(fn) { busy(true); try { await fn(); } catch (e) { status($('status'), e.message, true); } busy(false); }
+const say = (m) => status($('status'), m);
+$('form').onsubmit = (e) => { e.preventDefault(); work(async () => {
+  const { job } = await api('games/' + id + '/edit', { text: $('ask').value, version });
+  $('log').append(make('div', { className: 'me', textContent: $('ask').value })); $('log').scrollTop = 1e6;
+  meta = await wait(job, say); $('ask').value = ''; say(''); render(); show(meta.versions.at(-1).n);
+}); };
+$('video').onchange = () => { $('hdBox').hidden = !$('video').checked; };
+$('finish').onclick = () => work(async () => {
+  const r = await api('games/' + id + '/final', { version, video: $('video').checked, hd: $('hd').checked });
+  meta = r.meta; render(); say('소개 페이지를 만들었어요.');
+  if (r.job) { await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요.'); }
+});
+$('publish').onclick = () => work(async () => { say('공개하는 중'); meta = await api('games/' + id + '/publish', {}); say(''); render(); });
+$('copy').onclick = async () => { await navigator.clipboard.writeText(meta.published); $('copy').textContent = '복사했어요'; };
+api('games/' + id).then((m) => { meta = m; render(); show(m.versions.at(-1).n); }).catch((e) => { status($('status'), e.message, true); busy(true); });
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&display=swap">
+<style>
+html, body { margin: 0; height: 100%; background: #171A2B; }
+body { display: grid; place-items: center; font-family: 'Bagel Fat One', sans-serif; overflow: hidden; }
+canvas { display: block; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="게임 화면. 방향키로 움직이고 스페이스로 공격"></canvas>
+<script>__ENGINE__</script>
+<script>__HOOKS__</script>
+<script>
+const config = __CONFIG__;
+const canvas = document.getElementById('game');
+HanGame.create(canvas, { ...config, mode: 'play', hooks: window.HOOKS || {} });
+canvas.focus();
+</script>
+</body>
+</html>
