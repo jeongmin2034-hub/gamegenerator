@@ -22,7 +22,7 @@ const sfx = (() => {
     fail: () => { tone(196, .28, .3, 0, 185, 'triangle'); tone(147, .5, .32, .15, 131, 'triangle'); }
   };
   const files = {}, mine = {};
-  fetch('/sounds.json').then((r) => (r.ok ? r.json() : [])).then((list) => list.forEach(async (n) => { const k = n.replace(/\.\w+$/, '').toLowerCase(); if (S[k]) files[k] = await (await fetch('/sounds/' + encodeURIComponent(n))).arrayBuffer(); })).catch(() => {});
+  fetch('/sounds.json').then((r) => (r.ok ? r.json() : [])).then((list) => list.forEach(async (n) => { const b = n.replace(/\.\w+$/, '').toLowerCase(), k = S[b] ? b : /ready/.test(b) ? 'done' : /hover/.test(b) ? 'hover' : /click/.test(b) ? 'click' : ''; if (!k || (b !== k && list.some((x) => x.toLowerCase().startsWith(k + '.')))) return; const f = await (await fetch('/sounds/' + encodeURIComponent(n))).arrayBuffer(); files[k] = f; if (k === 'click') ['pick', 'start'].forEach((x) => { if (!files[x]) files[x] = f.slice(0); }); })).catch(() => {});
   const sample = (k) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = mine[k]; g.gain.value = .7; s.connect(g).connect(a.destination); s.start(); };
   const play = (name) => { if (off) return; try { open(); if (mine[name]) return sample(name); if (!files[name]) return S[name](); const f = files[name]; delete files[name]; a.decodeAudioData(f).then((b) => { mine[name] = b; sample(name); }, () => S[name]()); } catch {} };
   const HIT = 'button, a.btn, a.hint, a.logo, summary, label.check, .status a';
