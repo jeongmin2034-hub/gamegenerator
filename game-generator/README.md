@@ -53,6 +53,7 @@ Windows PowerShell에서 `npm`이 막히면 `npm.cmd`로 실행하세요.
 | `server.js` | 요청을 받아 작업을 순서대로 처리 |
 | `agent.js`, `ai.js` | AI 연결 |
 | `build.js` | AI 답을 검사하고 게임과 소개 페이지 파일 만들기 |
+| `theme.js` | 게임의 그림체와 색에 맞춰 소개 페이지 디자인 정하기 |
 | `smoke.js` | 만든 게임을 권한이 제한된 별도 프로세스에서 돌려보고 오류 찾기 |
 | `paint.js`, `cover.js` | 그림 자르기, 색 맞추기, 대표 이미지 만들기 |
 | `templates/` | 게임 엔진과 장르별 규칙 |

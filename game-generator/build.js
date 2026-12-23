@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { theme } from './theme.js';
 
 const dir = new URL('templates/', import.meta.url);
 const read = (name) => fs.readFileSync(new URL(name, dir), 'utf8');
@@ -144,7 +145,8 @@ export function patchEngine(source, reply) {
 
 function fill(name, config, engine) {
   const { hooks = '', code = '', looks, painter, ...data } = config, js = (v) => v.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
-  const values = {
+  const look = theme(config), values = {
+    STYLE: look.style, GENRE: look.genre, TONE: look.tone, FONT: look.font, VARS: look.vars,
     TITLE: esc(config.title), TAGLINE: esc(config.tagline), ENGINE: engine || baseEngine(config.genre), CONFIG: safe(data),
     HOOKS: js((code ? freeCode(config) + '\n' : '') + (hooks ? `window.HOOKS = (${hooks});` : ''))
   };
@@ -166,7 +168,7 @@ export function buildFinal(folder, config, engine) {
 
 function pack(page, game) {
   if (page.includes('id="pack"')) return page;
-  const add = `<div id="stage" hidden style="position:fixed;inset:0;z-index:9;background:#171A2B"><iframe title="게임" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0"></iframe><button class="close" type="button" style="top:auto;bottom:12px;opacity:.8">소개로 돌아가기</button></div>
+  const add = `<div id="stage" hidden style="position:fixed;inset:0;z-index:9;background:var(--bg, #171A2B)"><iframe title="게임" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0"></iframe><button class="close" type="button" style="top:auto;bottom:12px;opacity:.8">소개로 돌아가기</button></div>
 <script type="application/json" id="pack">${safe(game)}</script>
 <script>
 {

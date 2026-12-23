@@ -1,57 +1,87 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-style="__STYLE__" data-genre="__GENRE__" data-tone="__TONE__" style="__VARS__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=__FONT__&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 * { box-sizing: border-box; }
-body { margin: 0; background: #2A1760; color: #fff; font: 18px/1.55 'IBM Plex Sans KR', sans-serif; word-break: keep-all; }
-h1, h2 { margin: 0; font-family: 'Bagel Fat One', sans-serif; font-weight: 400; line-height: 1.12; text-wrap: balance; }
-h1 { font-size: clamp(36px, 5.4vw, 84px); }
-h2 { font-size: clamp(30px, 3.4vw, 46px); margin-bottom: 28px; }
-h3 { margin: 16px 0 4px; font-size: 23px; }
+html { background: var(--bg); --r: 18px; --b: 3px; --edge: var(--line); --title: var(--text); }
+body { position: relative; z-index: 0; margin: 0; color: var(--text); font: 18px/1.6 'IBM Plex Sans KR', sans-serif; word-break: keep-all; }
+#scene { position: fixed; z-index: -1; inset: 0; background: linear-gradient(var(--sky0), var(--sky1) 70%, var(--ground)); background-size: cover; background-position: center; }
+#scene::after { content: ''; position: absolute; inset: 0; background: var(--bg); opacity: .86; }
+h1, h2, h3 { margin: 0; font-family: var(--font), 'IBM Plex Sans KR', sans-serif; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(38px, 6vw, 96px); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .55), 0 0 26px rgba(0, 0, 0, .55); }
+h2 { font-size: clamp(30px, 3.6vw, 50px); margin-bottom: 28px; color: var(--title); }
+h3 { font-size: 25px; margin-bottom: 6px; color: var(--point); }
 p { margin: 0; }
 canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
-.hero { position: relative; overflow: hidden; background: #171A2B; }
+.hero { position: relative; overflow: hidden; background: var(--sky0); border-bottom: var(--b) solid var(--accent); }
 .hero canvas { max-height: 100vh; object-fit: cover; }
-.hero::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(18, 10, 48, .95)); pointer-events: none; }
+.hero::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(0, 0, 0, .86)); pointer-events: none; }
 .over { position: absolute; z-index: 1; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 0 clamp(20px, 5vw, 80px) 44px; }
 .over > div:first-child { flex: 1 1 480px; }
-.over p { margin-top: 12px; font-size: 21px; }
+.over p { margin-top: 12px; font-size: 21px; color: #fff; text-shadow: 0 1px 6px #000; }
 .buttons { display: flex; flex-wrap: wrap; gap: 14px; }
-.btn { display: inline-flex; align-items: center; min-height: 66px; padding: 0 34px; font: 700 22px 'IBM Plex Sans KR', sans-serif; color: #171A2B; background: #FFCF24; border: 2px solid #171A2B; border-radius: 16px; text-decoration: none; cursor: pointer; }
-.btn:hover { filter: brightness(1.08); }
-.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.btn.white { background: #fff; }
+.btn { display: inline-flex; align-items: center; min-height: 66px; padding: 0 36px; font: 400 25px/1 var(--font), 'IBM Plex Sans KR', sans-serif; color: var(--on); background: var(--accent); border: var(--b) solid var(--accent); border-radius: var(--r); text-decoration: none; cursor: pointer; }
+.btn:hover { filter: brightness(1.1); }
+.btn:focus-visible, .close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn.white { color: #fff; background: rgba(0, 0, 0, .62); }
 [hidden] { display: none !important; }
-main { max-width: 1320px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 48px) 88px; display: grid; gap: 76px; }
+main { max-width: 1320px; margin: 0 auto; padding: 76px clamp(20px, 4vw, 48px) 92px; display: grid; gap: 84px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; }
-.shot { border: 2px solid #171A2B; border-radius: 16px; overflow: hidden; }
+.grid > div, .win, dl { color: var(--soft); background: var(--panel); border: var(--b) solid var(--edge); border-radius: var(--r); }
+.grid > div { overflow: hidden; }
+.grid h3, .grid p { padding: 0 22px; } .grid p { padding-bottom: 24px; }
+.shot { margin-bottom: 20px; border-bottom: var(--b) solid var(--edge); }
 .cast { text-align: center; }
-.cast img { height: 230px; max-width: 100%; }
+.cast img { display: block; width: 100%; height: 270px; margin-bottom: 20px; padding: 18px; object-fit: contain; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 62%), linear-gradient(var(--sky0) 20%, var(--sky1) 74%, var(--ground) 74%); }
 .facts { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
-.facts span { padding: 6px 16px; font-weight: 600; background: rgba(255, 255, 255, .12); border-radius: 10px; }
-.story { max-width: 38em; font-size: 21px; line-height: 1.8; }
-.win { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 56px; align-items: start; }
-.goal { font-size: 22px; font-weight: 600; line-height: 1.7; }
-.tips { margin: 0; padding-left: 1.3em; display: grid; gap: 12px; font-size: 19px; line-height: 1.6; }
-.tips ::marker { color: #FFCF24; font-weight: 700; }
-dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; font-size: 20px; }
+.facts span { padding: 6px 16px; font-weight: 700; color: var(--on); background: var(--accent); border-radius: calc(var(--r) * .6); }
+.story { max-width: 38em; font-size: 22px; line-height: 1.85; }
+.win { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 56px; align-items: start; padding: clamp(22px, 3.4vw, 44px); }
+.goal { font-size: 23px; font-weight: 600; line-height: 1.7; color: var(--text); }
+.tips { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 19px; }
+.tips ::marker { color: var(--point); font-weight: 700; }
+dl { display: flex; flex-wrap: wrap; gap: 18px 40px; margin: 0; padding: clamp(22px, 3vw, 36px); font-size: 20px; }
 dl div { display: flex; align-items: center; gap: 14px; }
-dt { padding: 8px 16px; font-weight: 700; color: #171A2B; background: #fff; border-radius: 10px; }
+dt { padding: 8px 16px; font-weight: 700; color: var(--on); background: var(--accent); border-radius: calc(var(--r) * .5); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000); }
 dd { margin: 0; }
-dialog { width: min(1200px, 94vw); padding: 0; border: 0; border-radius: 16px; background: #000; overflow: hidden; }
-dialog::backdrop { background: rgba(8, 4, 24, .88); }
+dialog { width: min(1200px, 94vw); padding: 0; border: var(--b) solid var(--accent); border-radius: var(--r); background: #000; overflow: hidden; }
+dialog::backdrop { background: rgba(0, 0, 0, .88); }
 video { display: block; width: 100%; aspect-ratio: 16 / 9; }
-.end { position: absolute; inset: 14% 5% auto; text-align: center; font: 400 clamp(28px, 5vw, 68px)/1.15 'Bagel Fat One', sans-serif; color: #fff; text-shadow: 0 4px 0 #171A2B, 0 0 30px rgba(0, 0, 0, .7); opacity: 0; transform: scale(1.3); transition: .5s; pointer-events: none; }
+.end { position: absolute; inset: 14% 5% auto; text-align: center; font: 400 clamp(28px, 5vw, 68px)/1.15 var(--font), 'IBM Plex Sans KR', sans-serif; color: #fff; text-shadow: 0 4px 0 #000, 0 0 30px rgba(0, 0, 0, .7); opacity: 0; transform: scale(1.3); transition: .5s; pointer-events: none; }
 .end.on { opacity: 1; transform: none; }
-.close { position: absolute; top: 12px; right: 12px; min-height: 44px; padding: 0 18px; font: 700 16px 'IBM Plex Sans KR', sans-serif; background: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+.close { position: absolute; top: 12px; right: 12px; min-height: 44px; padding: 0 18px; font: 700 16px 'IBM Plex Sans KR', sans-serif; color: #101018; background: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+
+[data-style=cartoon] { --r: 22px; --b: 4px; } [data-style=cartoon] .grid > div, [data-style=cartoon] .btn { box-shadow: 0 7px 0 rgba(0, 0, 0, .38); }
+[data-style=clay] { --r: 34px; --b: 0px; } [data-style=clay] .grid > div, [data-style=clay] .win, [data-style=clay] dl, [data-style=clay] .btn { box-shadow: inset 0 5px 8px rgba(255, 255, 255, .32), inset 0 -9px 14px rgba(0, 0, 0, .17), 0 16px 28px -10px rgba(0, 0, 0, .45); }
+[data-style=paper] { --r: 3px; --b: 0px; } [data-style=paper] .grid > div, [data-style=paper] .win, [data-style=paper] dl { box-shadow: 0 2px 0 #fff inset, 5px 7px 0 var(--line), 12px 18px 22px rgba(0, 0, 0, .24); } [data-style=paper] .grid > div:nth-child(odd) { rotate: -1deg; } [data-style=paper] .grid > div:nth-child(even) { rotate: 1deg; }
+[data-style=pixel], [data-style=retro] { --r: 0px; --b: 4px; } [data-style=pixel] canvas, [data-style=pixel] .cast img { image-rendering: pixelated; }
+[data-style=pixel] { --px: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px)); }
+[data-style=pixel] .grid > div, [data-style=pixel] .win, [data-style=pixel] dl, [data-style=pixel] .btn { clip-path: var(--px); border-color: var(--accent); box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .3); }
+[data-style=retro] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 3px, rgba(0, 0, 0, .2) 3px 4px); } [data-style=retro] h2 { text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 70%, #000); } [data-style=retro] .grid > div, [data-style=retro] .win, [data-style=retro] dl { border-style: double; border-width: 8px; border-color: var(--accent); }
+[data-style=neon] { --r: 6px; --b: 2px; --edge: var(--accent); --title: var(--point); } [data-style=neon] h2, [data-style=neon] h3 { text-shadow: 0 0 16px var(--accent); } [data-style=neon] .grid > div, [data-style=neon] .win, [data-style=neon] dl, [data-style=neon] .btn { box-shadow: 0 0 22px -3px var(--accent), inset 0 0 26px -14px var(--accent); }
+[data-style=neon] #scene::after { opacity: 1; background: linear-gradient(transparent, var(--bg)), repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent) 0 1px, transparent 1px 64px), repeating-linear-gradient(color-mix(in srgb, var(--accent) 16%, transparent) 0 1px, transparent 1px 64px), color-mix(in srgb, var(--bg) 90%, transparent); }
+[data-style=watercolor] { --r: 28px 20px 32px 18px; --b: 0px; } [data-style=watercolor] #scene::after { opacity: 1; background: radial-gradient(60% 40% at 10% 20%, color-mix(in srgb, var(--accent) 24%, transparent), transparent), radial-gradient(60% 50% at 95% 60%, color-mix(in srgb, var(--sky0) 30%, transparent), transparent), color-mix(in srgb, var(--bg) 90%, transparent); } [data-style=watercolor] .grid > div, [data-style=watercolor] .win, [data-style=watercolor] dl { box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent), 0 14px 40px -16px var(--sky0); } [data-style=watercolor] .btn, [data-style=watercolor] .facts span, [data-style=watercolor] dt { border-radius: 18px; }
+[data-style=comic] { --r: 0px; --b: 5px; --edge: #000; } [data-style=comic] #scene::after { opacity: 1; background: radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 22%, transparent 24%) 0 0 / 14px 14px, color-mix(in srgb, var(--bg) 88%, transparent); } [data-style=comic] h2 { display: inline-block; padding: 8px 26px 10px; color: var(--on); background: var(--accent); border: 5px solid #000; transform: skewX(-7deg); box-shadow: 8px 8px 0 #000; } [data-style=comic] .grid > div, [data-style=comic] .win, [data-style=comic] dl { box-shadow: 9px 9px 0 #000; } [data-style=comic] .btn { border-color: #000; box-shadow: 6px 6px 0 #000; transform: skewX(-7deg); }
+[data-style=noir] { --r: 0px; --b: 1px; } [data-style=noir] #poster, [data-style=noir] .shot, [data-style=noir] .cast img { filter: grayscale(1) contrast(1.2); } [data-style=noir] #scene { filter: grayscale(1); } [data-style=noir] #scene::after { opacity: 1; background: repeating-linear-gradient(100deg, rgba(0, 0, 0, .55) 0 34px, rgba(255, 255, 255, .03) 34px 68px), color-mix(in srgb, var(--bg) 88%, transparent); } [data-style=noir] h2 { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+[data-style=doodle] { --r: 255px 18px 225px 18px / 18px 225px 18px 255px; --b: 3px; --edge: var(--text); } [data-style=doodle] #scene::after { opacity: 1; background: linear-gradient(90deg, transparent 14px, #E98A8A 14px 16px, transparent 16px), repeating-linear-gradient(#FFFDF4 0 35px, #BFD6EA 35px 36px); } [data-style=doodle] h2, [data-style=doodle] h3, [data-style=doodle] .btn { font-weight: 700; } [data-style=doodle] .btn { border-color: #101018; } [data-style=doodle] .facts span, [data-style=doodle] dt { border-radius: 14px 6px 16px 8px; } [data-style=doodle] .goal, [data-style=doodle] .tips, [data-style=doodle] .story { font-family: 'Gaegu', sans-serif; font-weight: 700; font-size: 25px; }
+
+[data-genre=fps] .shot, [data-genre=shooting] .shot { position: relative; } [data-genre=fps] .shot::after, [data-genre=shooting] .shot::after { content: ''; position: absolute; inset: 14px; pointer-events: none; background: linear-gradient(var(--accent) 0 0) 0 0 / 30px 3px, linear-gradient(var(--accent) 0 0) 0 0 / 3px 30px, linear-gradient(var(--accent) 0 0) 100% 0 / 30px 3px, linear-gradient(var(--accent) 0 0) 100% 0 / 3px 30px, linear-gradient(var(--accent) 0 0) 0 100% / 30px 3px, linear-gradient(var(--accent) 0 0) 0 100% / 3px 30px, linear-gradient(var(--accent) 0 0) 100% 100% / 30px 3px, linear-gradient(var(--accent) 0 0) 100% 100% / 3px 30px; background-repeat: no-repeat; }
+[data-genre=fighting] #cast { gap: 76px; } [data-genre=fighting] #cast > div { position: relative; overflow: visible; clip-path: none; } [data-genre=fighting] #cast > div + div::before { content: 'VS'; position: absolute; z-index: 1; left: -76px; top: 130px; width: 76px; text-align: center; font: 400 42px/1 var(--font), sans-serif; color: var(--point); text-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+[data-genre=racing] h2::after { content: ''; display: block; width: 190px; height: 16px; margin-top: 14px; background: conic-gradient(var(--accent) 25%, transparent 0 50%, var(--accent) 0 75%, transparent 0) 0 0 / 16px 16px; }
+[data-genre=rhythm] h2::after { content: ''; display: block; width: 180px; height: 30px; margin-top: 12px; background: linear-gradient(var(--accent) 0 0) 0 100% / 12px 40%, linear-gradient(var(--accent) 0 0) 28px 100% / 12px 85%, linear-gradient(var(--accent) 0 0) 56px 100% / 12px 60%, linear-gradient(var(--accent) 0 0) 84px 100% / 12px 100%, linear-gradient(var(--accent) 0 0) 112px 100% / 12px 50%, linear-gradient(var(--accent) 0 0) 140px 100% / 12px 75%; background-repeat: no-repeat; }
+[data-genre=puzzle] .facts span { border-radius: 8px; } [data-genre=puzzle] h2::before { content: ''; display: inline-block; width: 26px; height: 26px; margin-right: 38px; background: var(--accent); border-radius: 7px; box-shadow: 13px -13px 0 -3px var(--sky1), 28px 0 0 var(--ground); }
+[data-genre=mystery] #cast > div { padding: 14px 14px 0; } [data-genre=mystery] #cast > div:nth-child(odd) { rotate: -1.6deg; } [data-genre=mystery] #cast > div:nth-child(even) { rotate: 1.4deg; }
+[data-genre=platformer] main { border-image: linear-gradient(var(--ground) 0 0) 1; } [data-genre=platformer] .grid > div { border-bottom: 12px solid var(--ground); }
+@media (max-width: 1080px) { [data-genre=fighting] #cast > div + div::before { left: 0; top: -60px; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .end { transition: none; } }
 </style>
 </head>
 <body>
+<div id="scene"></div>
 <section class="hero">
 <canvas id="poster" role="img" aria-label="__TITLE__ 대표 이미지"></canvas>
 <div class="over">
@@ -80,6 +110,7 @@ const config = __CONFIG__;
 const $ = (id) => document.getElementById(id);
 const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
 HanGame.poster($('poster'), config);
+const scene = config.art.backdrop || config.art.room; if (/^data:image/.test(scene || '')) $('scene').style.backgroundImage = `url(${scene})`;
 const play = config.play || {}, skill = { jump: '점프', dash: '대시', shield: '방패' }[play.action];
 if (config.genre === 'racing' || (play.mode && play.mode !== 'shoot')) $('attack').remove();
 if (skill) { $('skill').hidden = false; $('skill').querySelector('dd').textContent = skill; }
@@ -97,7 +128,7 @@ config.features.forEach((f, i) => {
   $('features').append(make('div', {}, make('div', { className: 'shot' }, canvas), make('h3', { textContent: f.title }), make('p', { textContent: f.desc })));
   HanGame.create(canvas, { ...config, mode: 'demo', hud: false, camera: race || mod ? config.camera : cameras[i], at: mod ? [0.08, 0.3, 0.64][i] * config.tune.time : race ? [8, 14, 22][i] : [9, 22, config.tune.time * 0.57 + 3][i] });
 });
-config.characters.slice(0, race ? 2 : 3).forEach((c) => $('cast').append(make('div', { className: 'cast' }, make('img', { alt: c.name, src: (config.art[c.art] || '').startsWith('data:') ? config.art[c.art] : 'data:image/svg+xml,' + encodeURIComponent(config.art[c.art] || '') }), make('h3', { textContent: c.name }), make('p', { textContent: c.desc }))));
+config.characters.filter((c) => config.art[c.art]).slice(0, race ? 2 : 3).forEach((c) => $('cast').append(make('div', { className: 'cast' }, make('img', { alt: c.name, src: config.art[c.art].startsWith('data:') ? config.art[c.art] : 'data:image/svg+xml,' + encodeURIComponent(config.art[c.art]) }), make('h3', { textContent: c.name }), make('p', { textContent: c.desc }))));
 const video = $('video'), box = $('player');
 const showButton = () => { $('watch').hidden = false; };
 if (video.readyState > 0) showButton(); else video.addEventListener('loadedmetadata', showButton);
