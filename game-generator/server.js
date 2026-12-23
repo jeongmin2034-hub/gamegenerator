@@ -349,7 +349,7 @@ function bundle(id) {
   const files = ['game.html', 'intro.html', 'trailer.mp4'].filter((n) => fs.existsSync(path.join(dir, n)));
   const config = configOf(id, meta.final);
   const info = { title: config.title, description: config.tagline, author: process.env.AUTHOR || '', type: 'game' };
-  return { name: folder + '.zip', data: zip([{ name: 'info.json', data: Buffer.from(JSON.stringify(info, null, 2)) }, ...files.map((n) => ({ name: n, data: fs.readFileSync(path.join(dir, n)) }))]) };
+  return { name: folder + '.zip', data: zip([{ name: 'info.json', data: Buffer.from(JSON.stringify(info, null, 2)) }, ...files.map((n) => ({ name: n, data: n === 'intro.html' ? Buffer.from(singleFile(dir)) : fs.readFileSync(path.join(dir, n)) }))]) };
 }
 
 async function publish(id) {

@@ -24,9 +24,10 @@ canvas { display: block; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
 const config = __CONFIG__;
 const canvas = document.getElementById('game');
 const game = HanGame.create(canvas, { ...config, mode: 'play', hooks: window.HOOKS || {} });
-if (window.top === window) {
+const local = ['', 'localhost', '127.0.0.1'].includes(location.hostname);
+if (window.top === window && (local || history.length > 1)) {
   const back = document.getElementById('back');
-  back.onclick = () => { location.href = 'intro.html'; };
+  back.onclick = () => { if (local) location.href = 'intro.html'; else history.back(); };
   setInterval(() => { back.hidden = game.playing && !game.over; if (game.over && document.pointerLockElement) document.exitPointerLock(); }, 150);
 }
 canvas.focus();

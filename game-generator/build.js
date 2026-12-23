@@ -161,21 +161,25 @@ export function buildGame(folder, config, engine) {
 export function buildFinal(folder, config, engine) {
   fs.rmSync(path.join(folder, 'engine.js'), { force: true });
   buildGame(folder, config, engine);
-  fs.writeFileSync(path.join(folder, 'intro.html'), fill('intro.html', config, engine));
+  fs.writeFileSync(path.join(folder, 'intro.html'), pack(fill('intro.html', config, engine), fill('game.html', config, engine)));
 }
 
-export function singleFile(folder) {
-  const at = (n) => path.join(folder, n), video = fs.existsSync(at('trailer.mp4')) ? 'data:video/mp4;base64,' + fs.readFileSync(at('trailer.mp4')).toString('base64') : '';
-  const page = fs.readFileSync(at('intro.html'), 'utf8'), cut = page.lastIndexOf('</body>');
+function pack(page, game) {
+  if (page.includes('id="pack"')) return page;
   const add = `<div id="stage" hidden style="position:fixed;inset:0;z-index:9;background:#171A2B"><iframe title="게임" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0"></iframe><button class="close" type="button" style="top:auto;bottom:12px;opacity:.8">소개로 돌아가기</button></div>
-<script type="application/json" id="pack">${safe(fs.readFileSync(at('game.html'), 'utf8'))}</script>
+<script type="application/json" id="pack">${safe(game)}</script>
 <script>
 {
   const stage = document.getElementById('stage'), frame = stage.querySelector('iframe'), rest = [document.querySelector('.hero'), document.querySelector('main')], game = JSON.parse(document.getElementById('pack').textContent);
-  document.querySelector('a[href="game.html"]').addEventListener('click', (e) => { e.preventDefault(); frame.srcdoc = game; stage.hidden = false; rest.forEach((x) => { x.hidden = true; }); frame.onload = () => frame.focus(); });
+  document.querySelector('#play').addEventListener('click', (e) => { e.preventDefault(); frame.srcdoc = game; stage.hidden = false; rest.forEach((x) => { x.hidden = true; }); frame.onload = () => frame.focus(); });
   stage.querySelector('button').onclick = () => { frame.srcdoc = ''; stage.hidden = true; rest.forEach((x) => { x.hidden = false; }); };
 }
 </script>
-`;
-  return (page.slice(0, cut) + add + page.slice(cut)).replace('src="trailer.mp4"', () => (video ? `src="${video}"` : ''));
+`, body = page.replace('<a class="btn" href="game.html">', '<a class="btn" id="play" href="#play">'), cut = body.lastIndexOf('</body>');
+  return body.slice(0, cut) + add + body.slice(cut);
+}
+
+export function singleFile(folder) {
+  const at = (n) => path.join(folder, n), has = fs.existsSync(at('trailer.mp4'));
+  return pack(fs.readFileSync(at('intro.html'), 'utf8'), fs.readFileSync(at('game.html'), 'utf8')).replace('src="trailer.mp4"', () => (has ? `src="data:video/mp4;base64,${fs.readFileSync(at('trailer.mp4')).toString('base64')}"` : ''));
 }
