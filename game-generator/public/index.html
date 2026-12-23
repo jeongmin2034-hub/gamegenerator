@@ -84,7 +84,7 @@ function preview() {
   const want = pick.genre, old = $('preview'), cv = old.cloneNode(); if (game) game.destroy(); old.replaceWith(cv);
   game = HanGame.create(cv, { ...look(), hud: false });
   $('caption').textContent = `예시: ${EXAMPLE[want][0]}`;
-  if (art[want] === undefined) { art[want] = null; fetch(`examples/${want}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => { art[want] = d; if (d && pick.genre === want) preview(); }).catch(() => {}); }
+  if (art[want] === undefined) { art[want] = null; fetch(`examples/${want}.json`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { art[want] = d; if ($('status').dataset.off) { delete $('status').dataset.off; $('status').hidden = true; } if (pick.genre === want) preview(); }).catch(() => { delete art[want]; status($('status'), '서버가 꺼져 있어서 예시 그림을 못 불러왔어요. 서버를 켜면 바로 돌아와요.', true); $('status').dataset.off = 1; setTimeout(() => { if (pick.genre === want && art[want] === undefined) preview(); }, 2000); }); }
 }
 const name = (key) => OPTIONS[key].find((o) => o[0] === pick[key])[1];
 const allowed = (key) => (key === 'camera' ? OPTIONS.camera.filter((o) => views().includes(o[0])) : OPTIONS[key]);
