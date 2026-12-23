@@ -18,7 +18,7 @@
 <div class="panel done">
 <div><b id="doneText">지금 버전이 마음에 들면 마무리하세요</b>
 <label class="check"><input type="checkbox" id="video">게임 캐릭터가 나오는 AI 애니메이션 예고편도 만들기</label>
-<div class="stack" id="hdBox" hidden style="gap: 10px; margin-top: 12px"><div class="row"><span class="muted">영상 모델</span><span class="row" id="models"></span></div><div class="row" id="sizeRow"><span class="muted">화질</span><span class="row" id="sizes"></span></div><p class="muted" id="modelNote"></p></div></div>
+<div class="stack" id="hdBox" hidden style="gap: 10px; margin-top: 12px"><div class="row"><span class="muted">영상 모델</span><span class="row" id="models"></span></div><div class="row" id="sizeRow"><span class="muted">화질</span><span class="row" id="sizes"></span></div><p class="status fail" id="modelWarn" role="status" hidden style="margin: 0">⚠ Seedance는 토큰 사용량이 높아요. 480p 15초 예고편 하나에 약 45크레딧으로, Happy Wan(약 15크레딧)의 3배예요. 720p는 더 들어요.</p><p class="muted" id="modelNote"></p></div></div>
 <button class="btn" id="finish">트레일러·소개 페이지 만들기</button>
 </div>
 <details class="panel" id="paint" style="padding: 20px 24px"><summary style="cursor: pointer"><b>AI 그림으로 업그레이드</b></summary>
@@ -105,7 +105,7 @@ function films() {
   const [, sizes, note] = MODELS[film.model]; if (!sizes.includes(film.size)) film.size = sizes[0] || '';
   const chips = (box, list, key) => $(box).replaceChildren(...list.map(([v, label]) => { const b = make('button', { type: 'button', className: 'chip', textContent: label, onclick: () => { film[key] = v; films(); $(box).querySelector('[aria-pressed=true]').focus(); } }); b.setAttribute('aria-pressed', v === film[key]); return b; }));
   chips('models', Object.entries(MODELS).map(([k, m]) => [k, m[0]]), 'model'); chips('sizes', sizes.map((x) => [x, x]), 'size');
-  $('sizeRow').hidden = !sizes.length; $('modelNote').textContent = note + '.';
+  $('sizeRow').hidden = !sizes.length; $('modelNote').textContent = note + '.'; $('modelWarn').hidden = film.model !== 'seedance';
 }
 films();
 $('video').onchange = () => { $('hdBox').hidden = !$('video').checked; };
