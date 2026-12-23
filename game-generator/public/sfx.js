@@ -21,10 +21,10 @@ const sfx = (() => {
     close: () => { air('bandpass', 1500, 600, .05, .16); metal(620, .18, .07); },
     fail: () => { tone(196, .28, .3, 0, 185, 'triangle'); tone(147, .5, .32, .15, 131, 'triangle'); }
   };
-  const files = {}, mine = {};
+  const files = {}, mine = {}, loud = {};
   fetch('/sounds.json').then((r) => (r.ok ? r.json() : [])).then((list) => list.forEach(async (n) => { const b = n.replace(/\.\w+$/, '').toLowerCase(), k = S[b] ? b : /ready/.test(b) ? 'done' : /hover/.test(b) ? 'hover' : /click/.test(b) ? 'click' : ''; if (!k || (b !== k && list.some((x) => x.toLowerCase().startsWith(k + '.')))) return; const f = await (await fetch('/sounds/' + encodeURIComponent(n))).arrayBuffer(); files[k] = f; if (k === 'click') ['pick', 'start'].forEach((x) => { if (!files[x]) files[x] = f.slice(0); }); })).catch(() => {});
-  const sample = (k) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = mine[k]; g.gain.value = .7; s.connect(g).connect(a.destination); s.start(); };
-  const play = (name) => { if (off) return; try { open(); if (mine[name]) return sample(name); if (!files[name]) return S[name](); const f = files[name]; delete files[name]; a.decodeAudioData(f).then((b) => { mine[name] = b; sample(name); }, () => S[name]()); } catch {} };
+  const sample = (k) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = mine[k]; g.gain.value = loud[k]; s.connect(g).connect(a.destination); s.start(); };
+  const play = (name) => { if (off) return; try { open(); if (mine[name]) return sample(name); if (!files[name]) return S[name](); const f = files[name]; delete files[name]; a.decodeAudioData(f).then((b) => { mine[name] = b; loud[name] = Math.min(6, (name === 'hover' ? .08 : name === 'done' ? .4 : .28) / b.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), .01)); sample(name); }, () => S[name]()); } catch {} };
   const HIT = 'button, a.btn, a.hint, a.logo, summary, label.check, .status a';
   addEventListener('click', (e) => { const b = e.target.closest?.(HIT); if (!b || b.disabled || b.matches('#go, #sound') || (b.matches('label') && e.target.matches('input'))) return; play(b.matches('.mini') ? 'pick' : 'click'); }, true);
   addEventListener('pointerover', (e) => { if (!a || e.pointerType !== 'mouse') return; const b = e.target.closest?.(HIT); if (!b || b.disabled || b.contains(e.relatedTarget) || performance.now() - last < 45) return; last = performance.now(); play('hover'); });
