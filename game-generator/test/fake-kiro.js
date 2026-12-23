@@ -19,6 +19,7 @@ const game = {
   words: { boss: '외계 대왕 먹보', bossIn: '대왕 먹보가 냄새를 맡았다!', bossDown: '배달 완료!', hurt: '김치 샌다!', power: '묵은지 파워!', win: '문 앞에 두고 갑니다', lose: '배달 사고 발생', again: '스페이스를 눌러 재배달' },
   palette: { sky: ['#0B0A2E', '#6B3FA8'], grass: ['#5C4C9C', '#554592'], path: ['#A99BDA', '#9D8ED1'], road: ['#3B3270', '#352C66'], edge: '#5FE1FF', fog: '#7A4DB8' },
   tune: { lives: 3, time: 60, speed: 1, bossHp: 45 },
+  story: '은하계에서 가장 맛있는 김치를 싣고 달리는 배달원 복동이. 뚜껑 틈으로 새어 나간 냄새가 외계인들을 깨우고 말았어요. 김치가 다 익기 전에 문 앞까지 도착해야 해요.', goal: '60초 동안 목숨 3개를 지키며 버티면 배달 성공이에요.', tips: ['김칫독이 보이면 먼저 먹어요.', '보스가 나오면 좌우로 계속 움직여요.', '스페이스를 누른 채로 두면 계속 던져요.'],
   features: [{ title: '배추로 외계인 격퇴', desc: '냄새를 맡고 몰려온 외계인에게 배추를 던져요.' }, { title: '묵은지 파워', desc: '김칫독을 먹으면 배추가 세 갈래로 나가요.' }, { title: '대왕 먹보 등장', desc: '김치를 통째로 노리는 마지막 손님이에요.' }],
   characters: [{ art: 'player', name: '배달원 복동이', desc: '배달 별점 5.0의 자존심' }, { art: 'enemy', name: '킁킁이', desc: '3광년 밖 김치 냄새도 맡는다' }, { art: 'boss', name: '대왕 먹보', desc: '밥은 이미 해놨다' }],
   hooks: `({ onStart(g) { g.ripe = 0; }, onUpdate(g, dt) { if (g.t > 15 && g.ripe < 1) { g.ripe = 1; g.pop(0, 0.5, '김치가 익기 시작했다!', '#FFD43B', 44); g.items.push({ x: 0, y: 1 }); } if (g.t > 28 && g.ripe < 2) { g.ripe = 2; g.pop(0, 0.5, '냄새가 새고 있다!', '#A4F13B', 44); g.shake = 0.5; } } })`,

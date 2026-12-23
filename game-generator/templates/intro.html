@@ -31,6 +31,13 @@ main { max-width: 1320px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 48px) 8
 .shot { border: 2px solid #171A2B; border-radius: 16px; overflow: hidden; }
 .cast { text-align: center; }
 .cast img { height: 230px; max-width: 100%; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.facts span { padding: 6px 16px; font-weight: 600; background: rgba(255, 255, 255, .12); border-radius: 10px; }
+.story { max-width: 38em; font-size: 21px; line-height: 1.8; }
+.win { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 56px; align-items: start; }
+.goal { font-size: 22px; font-weight: 600; line-height: 1.7; }
+.tips { margin: 0; padding-left: 1.3em; display: grid; gap: 12px; font-size: 19px; line-height: 1.6; }
+.tips ::marker { color: #FFCF24; font-weight: 700; }
 dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; font-size: 20px; }
 dl div { display: flex; align-items: center; gap: 14px; }
 dt { padding: 8px 16px; font-weight: 700; color: #171A2B; background: #fff; border-radius: 10px; }
@@ -53,8 +60,10 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; }
 </div>
 </section>
 <main>
+<section id="about"><h2>이야기</h2><div class="facts" id="facts"></div><p class="story" id="story"></p></section>
 <section><h2>이런 일이 벌어져요</h2><div class="grid" id="features"></div></section>
 <section><h2>등장인물</h2><div class="grid" id="cast"></div></section>
+<section id="how"><h2>이렇게 이겨요</h2><div class="win"><p class="goal" id="goal"></p><ol class="tips" id="tips"></ol></div></section>
 <section><h2>조작법</h2><dl>
 <div><dt>← → ↑ ↓</dt><dd>움직이기</dd></div>
 <div id="attack"><dt>스페이스</dt><dd>공격</dd></div>
@@ -76,6 +85,12 @@ if (config.genre === 'racing' || (play.mode && play.mode !== 'shoot')) $('attack
 if (skill) { $('skill').hidden = false; $('skill').querySelector('dd').textContent = skill; }
 const race = config.genre === 'racing', mod = HanGame.modes && HanGame.modes[config.genre];
 if (mod && mod.keys) document.querySelector('dl').replaceChildren(...mod.keys.filter((k) => k[0]).concat([['R', '다시 하기']]).map(([k, v]) => { const d = make('div'); d.append(make('dt', { textContent: k }), make('dd', { textContent: v })); return d; }));
+const GENRE = { shooting: '슈팅', survivor: '서바이버라이크', fps: '1인칭 FPS', fighting: '격투', platformer: '플랫포머', puzzle: '퍼즐', mystery: '추리', rhythm: '리듬', racing: '레이싱', free: '미니게임' };
+$('facts').append(...[GENRE[config.genre], '난이도 ' + ({ low: '하', mid: '중', high: '상' }[config.difficulty] || '중'), !(mod && mod.untimed) && config.tune.time && `제한 시간 ${config.tune.time}초`, config.tune.lives && `목숨 ${config.tune.lives}개`].filter(Boolean).map((t) => make('span', { textContent: t })));
+if (config.story) $('story').textContent = config.story; else $('about').remove();
+if (config.goal) $('goal').textContent = config.goal; else $('goal').remove();
+$('tips').append(...(config.tips || []).map((t) => make('li', { textContent: t })));
+if (!config.goal && !(config.tips || []).length) $('how').remove();
 const cameras = [config.camera, config.camera === 'side' ? 'back' : 'side', config.camera === 'shoulder' ? 'back' : 'shoulder'];
 config.features.forEach((f, i) => {
   const canvas = make('canvas', { role: 'img', ariaLabel: f.title });

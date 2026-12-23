@@ -94,8 +94,11 @@ export function merge(old, next, full, words) {
     const v = next.palette?.[k];
     if (n === 1 ? HEX.test(v) : Array.isArray(v) && v.length === n && v.every((c) => HEX.test(c))) out.palette[k] = v;
   }
-  if (Array.isArray(next.features) && next.features.length >= 3) out.features = next.features.slice(0, 3).map((f) => ({ title: text(f.title, 30), desc: text(f.desc, 80) }));
-  if (Array.isArray(next.characters) && next.characters.length >= 3) out.characters = next.characters.slice(0, 3).map((c, i) => ({ art: out.art[c.art] ? c.art : ['player', 'enemy', 'boss'][i], name: text(c.name, 20), desc: text(c.desc, 40) }));
+  if (Array.isArray(next.features) && next.features.length >= 3) out.features = next.features.slice(0, 3).map((f) => ({ title: text(f.title, 30), desc: text(f.desc, 200) }));
+  if (Array.isArray(next.characters) && next.characters.length >= 3) out.characters = next.characters.slice(0, 3).map((c, i) => ({ art: out.art[c.art] ? c.art : ['player', 'enemy', 'boss'][i], name: text(c.name, 20), desc: text(c.desc, 130) }));
+  if (text(next.story, 600)) out.story = text(next.story, 600);
+  if (text(next.goal, 220)) out.goal = text(next.goal, 220);
+  if (Array.isArray(next.tips) && next.tips.length) out.tips = next.tips.map((t) => text(t, 120)).filter(Boolean).slice(0, 5);
   if (typeof next.hooks === 'string') {
     const code = next.hooks.trim().replace(/;$/, '');
     if (!code) out.hooks = '';
