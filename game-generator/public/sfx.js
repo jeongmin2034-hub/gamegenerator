@@ -21,7 +21,10 @@ const sfx = (() => {
     close: () => { air('bandpass', 1500, 600, .05, .16); metal(620, .18, .07); },
     fail: () => { tone(196, .28, .3, 0, 185, 'triangle'); tone(147, .5, .32, .15, 131, 'triangle'); }
   };
-  const play = (name) => { if (off) return; try { open(); S[name](); } catch {} };
+  const files = {}, mine = {};
+  fetch('/sounds.json').then((r) => (r.ok ? r.json() : [])).then((list) => list.forEach(async (n) => { const k = n.replace(/\.\w+$/, '').toLowerCase(); if (S[k]) files[k] = await (await fetch('/sounds/' + encodeURIComponent(n))).arrayBuffer(); })).catch(() => {});
+  const sample = (k) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = mine[k]; g.gain.value = .7; s.connect(g).connect(a.destination); s.start(); };
+  const play = (name) => { if (off) return; try { open(); if (mine[name]) return sample(name); if (!files[name]) return S[name](); const f = files[name]; delete files[name]; a.decodeAudioData(f).then((b) => { mine[name] = b; sample(name); }, () => S[name]()); } catch {} };
   const HIT = 'button, a.btn, a.hint, a.logo, summary, label.check, .status a';
   addEventListener('click', (e) => { const b = e.target.closest?.(HIT); if (!b || b.disabled || b.matches('#go, #sound') || (b.matches('label') && e.target.matches('input'))) return; play(b.matches('.mini') ? 'pick' : 'click'); }, true);
   addEventListener('pointerover', (e) => { if (!a || e.pointerType !== 'mouse') return; const b = e.target.closest?.(HIT); if (!b || b.disabled || b.contains(e.relatedTarget) || performance.now() - last < 45) return; last = performance.now(); play('hover'); });

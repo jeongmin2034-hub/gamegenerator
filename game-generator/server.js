@@ -424,6 +424,7 @@ http.createServer(async (req, res) => {
     }
     if (p.startsWith('/games/')) return file(req, res, OUT, p.slice(7));
     if (p === '/engine.js') { res.writeHead(200, { 'content-type': TYPES['.js'], 'cache-control': 'no-store' }).end(baseEngine('all')); return; }
+    if (p === '/sounds.json') { const d = path.join(ROOT, 'public', 'sounds'); return send(200, fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /\.(ogg|mp3|wav)$/i.test(n)) : []); }
     return file(req, res, path.join(ROOT, 'public'), p === '/' ? 'index.html' : p.slice(1));
   } catch (e) { if (!res.headersSent) send(e instanceof Bad ? 400 : 500, { error: e.message }); }
 }).listen(PORT, '127.0.0.1', () => console.log(`한줄게임: http://localhost:${PORT}${PRACTICE ? '  (연습 모드: AI 없이 예시 게임이 나와요)' : `  (AI: ${agent.name})`}`));
