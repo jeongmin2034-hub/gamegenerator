@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수정하기</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -29,7 +29,7 @@
 <li>완성된 그림을 원본 크기로 복사하거나 저장한 다음, 이 화면에서 Ctrl+V 또는 <b>그림 넣기</b></li>
 </ol>
 <div class="row" id="parts"></div>
-<div class="row" style="margin-top: 12px; align-items: center"><img id="sheet" alt="밑그림 미리보기" style="height: 150px; border-radius: 10px; border: 2px solid #171A2B"><button type="button" class="btn plain" id="copySheet">밑그림 복사</button><button type="button" class="btn plain" id="copyAsk">부탁할 글 복사</button><label class="btn" style="cursor: pointer">그림 넣기<input type="file" id="picture" accept="image/png,image/jpeg,image/webp" style="position: absolute; opacity: 0; width: 1px"></label></div>
+<div class="row" style="margin-top: 12px; align-items: center"><img id="sheet" alt="밑그림 미리보기" style="height: 150px; border-radius: 10px;"><button type="button" class="btn plain" id="copySheet">밑그림 복사</button><button type="button" class="btn plain" id="copyAsk">부탁할 글 복사</button><label class="btn" style="cursor: pointer">그림 넣기<input type="file" id="picture" accept="image/png,image/jpeg,image/webp" style="position: absolute; opacity: 0; width: 1px"></label></div>
 </details>
 <div class="panel done" id="result" hidden>
 <b id="resultText">소개 페이지가 완성됐어요</b>
@@ -94,7 +94,7 @@ const putPicture = (file) => work(async () => {
 });
 $('picture').onchange = () => { if ($('picture').files[0]) putPicture($('picture').files[0]); $('picture').value = ''; };
 addEventListener('paste', (e) => { const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/')); if (file && part && $('paint').open) { e.preventDefault(); putPicture(file); } });
-const MODELS = { seedance: ['Seedance 2.5', ['480p', '720p'], '힉스필드 기본 모델이에요. 화질이 높을수록 한도를 더 써요'], kling: ['Kling 4.5', ['480p', '1080p'], '체험판에서 거절된 적이 있어요. 안 되면 다른 모델을 골라주세요'], wan: ['Happy Wan', ['480p', '720p', '1080p'], '화질을 세 단계로 고를 수 있어요. 높을수록 한도를 더 써요'], muse: ['Muse Video 2.0', [], '화질은 720p로 정해져 있어요'] };
+const MODELS = { seedance: ['Seedance 2.5', ['480p', '720p'], '힉스필드 기본 모델이에요. 화질이 높을수록 한도를 더 써요'], wan: ['Happy Wan', ['480p', '720p', '1080p'], '화질을 세 단계로 고를 수 있어요. 높을수록 한도를 더 써요'], muse: ['Muse Video 2.0', [], '화질은 720p로 정해져 있어요'] };
 const film = { model: 'seedance', size: '480p' };
 function films() {
   const [, sizes, note] = MODELS[film.model]; if (!sizes.includes(film.size)) film.size = sizes[0] || '';

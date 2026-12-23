@@ -4,31 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한줄게임</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계"><span class="on" aria-current="step">1 만들기</span><span>2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
-<main>
-<section class="stack" style="flex: 1 1 540px">
-<h1>어떤 게임을 만들까요?</h1>
-<label class="field">주제<input type="text" id="topic" maxlength="100" value="교수님 피해 도망가는 학생"></label>
-<div class="field">장르<div class="row" id="genre"></div></div>
-<label class="field" id="free" hidden>어떤 게임인가요?<input type="text" id="kind" maxlength="200" placeholder="예: 타워 디펜스, 벽돌깨기, 방탈출, 카드 배틀, 요리 게임"><small>AI가 규칙까지 직접 만들어서 다른 장르보다 오래 걸려요. 미리보기는 벽돌깨기 예시예요.</small></label>
-<div class="field">시점<div class="row" id="camera"></div></div>
-<div class="field">그림체<div class="row" id="style"></div></div>
-<div class="field">그래픽 품질<div class="row" id="quality"></div></div>
-<div class="field">난이도<div class="row" id="difficulty"></div></div>
-<div class="field">그림 그리는 AI<div class="row" id="painter"></div></div>
-<div class="field"><label for="detail">세부 요청 <small>(선택)</small></label><textarea id="detail" rows="3" maxlength="1000" placeholder="넣고 싶은 규칙이나 분위기를 적어주세요"></textarea><div class="row" id="hints"></div></div>
-</section>
-<section class="stack" style="flex: 1 1 560px; position: sticky; top: 16px; align-self: flex-start">
-<div class="console"><canvas id="preview" role="img" aria-label="시점과 그래픽 미리보기"></canvas><p id="caption" style="font-size: 20px"></p><p id="summary" style="opacity: .8"></p></div>
+<main class="make">
+<section class="stack" style="gap: 34px">
+<div class="cart" id="cart">
+<div class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="sticker">
+<h1><label for="topic">어떤 게임을 만들까요?</label></h1>
+<textarea id="topic" rows="1" maxlength="100" spellcheck="false">교수님 피해 도망가는 학생</textarea>
+<p><b id="kindName"></b></p>
 <p class="muted" id="how"></p>
+<img id="face" alt="">
+</div>
+<div class="pins" aria-hidden="true"></div>
+</div>
+<div class="shelf" id="genre" role="group" aria-label="장르"></div>
+<label class="field" id="free" hidden>어떤 게임인가요?<input type="text" id="kind" maxlength="200" placeholder="예: 타워 디펜스, 벽돌깨기, 방탈출, 카드 배틀, 요리 게임"><small>AI가 규칙까지 직접 만들어서 다른 장르보다 오래 걸려요. 미리보기는 벽돌깨기 예시예요.</small></label>
+<div class="options">
+<div class="option"><b>시점</b><div><div class="tray" id="camera" role="group" aria-label="시점"></div></div></div>
+<div class="option"><b>그림체</b><div><div class="tray" id="style" role="group" aria-label="그림체"></div></div></div>
+<div class="pair">
+<div class="option"><b>그래픽</b><div><div class="tray" id="quality" role="group" aria-label="그래픽 품질"></div></div></div>
+<div class="option"><b>난이도</b><div><div class="tray" id="difficulty" role="group" aria-label="난이도"></div></div></div>
+</div>
+<div class="option"><b>그림 AI</b><div><div class="tray" id="painter" role="group" aria-label="그림 그리는 AI"></div></div></div>
+<div class="option"><b><label for="detail">세부 요청</label></b><div class="stack" style="gap: 10px"><textarea id="detail" rows="2" maxlength="1000" placeholder="넣고 싶은 규칙이나 분위기 (안 적어도 돼요)"></textarea><div class="row" id="hints"></div></div></div>
+</div>
+</section>
+<section class="device" id="device">
+<div class="shell">
+<div class="bezel"><span class="led" aria-hidden="true"></span><div class="screen" id="screen"><canvas id="preview" role="img" aria-label="고른 장르의 예시 게임 화면"></canvas></div></div>
+<div class="caption"><p><b id="caption"></b></p><p class="muted">캐릭터와 배경은 주제에 맞춰 새로 그려요</p></div>
+<div class="controls">
+<div class="pad" role="group" aria-label="십자키"><button type="button" data-to="up" aria-label="이전 그림체"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3l6 9H2z" fill="currentColor"/></svg></button><button type="button" data-to="left" aria-label="이전 시점"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8l9-6v12z" fill="currentColor"/></svg></button><i aria-hidden="true"></i><button type="button" data-to="right" aria-label="다음 시점"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8L4 2v12z" fill="currentColor"/></svg></button><button type="button" data-to="down" aria-label="다음 그림체"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13L2 4h12z" fill="currentColor"/></svg></button></div>
+<dl class="keys"><div><dt>시점</dt><dd id="nowCamera"></dd></div><div><dt>그림체</dt><dd id="nowStyle"></dd></div></dl>
 <button class="btn" id="go">게임 만들기</button>
+</div>
 <div class="status" id="status" role="status" hidden></div>
+</div>
+<div class="below">
 <div class="field" id="work" hidden><span id="workTitle"></span><div class="stack" id="works" style="gap: 8px"></div></div>
 <div class="field" id="recent" hidden>최근에 만든 게임<div class="row" id="games"></div></div>
+</div>
 </section>
 </main>
 <script src="engine.js"></script>
@@ -52,34 +73,54 @@ const EXAMPLE = {
   platformer: ['여우 탐험가의 숲속 모험', 8, '달리고 점프하고 적을 밟아요'], puzzle: ['화난 케이크 왕과 파티시에', 29, '조각을 맞춰 상대를 공격해요'], mystery: ['비 오는 밤, 사라진 열쇠', 7, '단서를 찾고 범인을 지목해요'], rhythm: ['펭귄 DJ의 심야 콘서트', 24, '박자에 맞춰 눌러요'],
   racing: ['잠에서 깬 드래곤과 도망가는 기사', 9, '장애물을 피하며 달려요'], free: ['벽돌깨기', 12, '어떤 게임이든 적으면 AI가 규칙까지 만들어요']
 };
+const COLOR = { shooting: '#7FA6F0', survivor: '#9A92EA', fps: '#F0A35A', fighting: '#EE8279', platformer: '#79C47F', puzzle: '#F09BC0', mystery: '#B5AB98', rhythm: '#5FC4C9', racing: '#F2C64B', free: '#CDA672' };
 const art = {};
 const look = () => { const e = EXAMPLE[pick.genre], a = art[pick.genre] || {}; return { ...pick, cuts: null, art: a.art || {}, palette: a.palette || {}, ambient: a.ambient, painted: a.painted ? (['cartoon', 'clay'].includes(pick.style) ? pick.style : 'cartoon') : '', data: a.data || {}, play: a.play || {}, world: a.world || WORLD[pick.style] || {}, tune: { time: { fighting: 180, mystery: 240 }[pick.genre] || 90, lives: 5 }, at: e[1] + OPTIONS.style.findIndex((o) => o[0] === pick.style) / 1000 }; };
 let game;
 function preview() {
   const want = pick.genre, old = $('preview'), cv = old.cloneNode(); if (game) game.destroy(); old.replaceWith(cv);
   game = HanGame.create(cv, { ...look(), hud: false });
-  $('caption').textContent = `예시: ${EXAMPLE[want][0]}`; $('how').textContent = EXAMPLE[want][2] + '. 시점과 그림체를 고르면 화면이 바뀌고, 캐릭터와 배경은 주제에 맞춰 새로 그려요.';
+  $('caption').textContent = `예시: ${EXAMPLE[want][0]}`;
   if (art[want] === undefined) { art[want] = null; fetch(`examples/${want}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => { art[want] = d; if (d && pick.genre === want) preview(); }).catch(() => {}); }
+}
+const name = (key) => OPTIONS[key].find((o) => o[0] === pick[key])[1];
+const allowed = (key) => (key === 'camera' ? OPTIONS.camera.filter((o) => views().includes(o[0])) : OPTIONS[key]);
+const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+function choose(key, id) {
+  if (pick[key] === id) return;
+  pick[key] = id; if ($('status').classList.contains('fail')) $('status').hidden = true;
+  render(); if (key !== 'difficulty' && key !== 'painter') preview();
+  if (key === 'genre') { replay($('cart'), 'swap'); replay($('screen'), 'power'); }
 }
 function render() {
   if (!views().includes(pick.camera)) pick.camera = views()[0];
   $('free').hidden = pick.genre !== 'free';
-  for (const [key, all] of Object.entries(OPTIONS)) {
-    const list = key === 'camera' ? all.filter((o) => views().includes(o[0])) : all;
-    $(key).replaceChildren(...list.map(([id, label]) => { const b = make('button', { type: 'button', className: 'chip', textContent: label, disabled: !id, onclick: () => { pick[key] = id; if ($('status').classList.contains('fail')) $('status').hidden = true; render(); if (key !== 'difficulty' && key !== 'painter') preview(); $(key).querySelector('[aria-pressed=true]').focus(); } }); b.setAttribute('aria-pressed', id === pick[key]); return b; }));
+  for (const key of Object.keys(OPTIONS)) {
+    $(key).replaceChildren(...allowed(key).map(([id, label]) => {
+      const b = make('button', { type: 'button', className: key === 'genre' ? 'mini' : 'chip', onclick: () => { choose(key, id); $(key).querySelector('[aria-pressed=true]').focus(); } }, ...(key === 'genre' ? [make('img', { src: `genres/${id}.webp`, alt: '' }), make('span', { textContent: label })] : [label]));
+      if (key === 'genre') b.style.setProperty('--c', COLOR[id]); b.setAttribute('aria-pressed', id === pick[key]); return b;
+    }));
   }
-  $('summary').textContent = Object.entries(OPTIONS).map(([k, l]) => ({ quality: '그래픽 ', difficulty: '난이도 ', painter: '그림 ' }[k] || '') + l.find((o) => o[0] === pick[k])[1]).join(' · ');
+  $('cart').style.setProperty('--pack', COLOR[pick.genre]); $('face').src = `genres/${pick.genre}.webp`;
+  $('kindName').textContent = name('genre'); $('how').textContent = EXAMPLE[pick.genre][2];
+  $('nowCamera').textContent = name('camera'); $('nowStyle').textContent = name('style');
+  document.querySelectorAll('.pad [data-to=left], .pad [data-to=right]').forEach((b) => { b.disabled = views().length < 2; });
 }
+document.querySelectorAll('.pad button').forEach((b) => { b.onclick = () => { const to = b.dataset.to, key = to === 'up' || to === 'down' ? 'style' : 'camera', list = allowed(key), i = list.findIndex((o) => o[0] === pick[key]); choose(key, list[(i + (to === 'up' || to === 'left' ? list.length - 1 : 1)) % list.length][0]); }; });
+const fit = () => { const t = $('topic'), n = t.value.length; t.style.fontSize = (n <= 16 ? 48 : n <= 34 ? 38 : n <= 60 ? 29 : 23) + 'px'; t.style.height = 'auto'; t.style.height = t.scrollHeight + 3 + 'px'; };
+$('topic').oninput = () => { if (/\n/.test($('topic').value)) $('topic').value = $('topic').value.replace(/\s*\n\s*/g, ' '); fit(); };
+$('topic').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('topic').blur(); } };
+fit(); document.fonts.ready.then(fit); addEventListener('resize', fit);
 render(); preview();
 $('hints').append(...['밤 배경으로', '목숨 5개', '점점 빨라지게'].map((t) => make('button', { type: 'button', className: 'hint', textContent: '+ ' + t, onclick: () => { const d = $('detail'); d.value = d.value ? d.value + ', ' + t : t; } })));
 $('go').onclick = async () => {
   if (pick.genre === 'free' && !$('kind').value.trim()) { status($('status'), '어떤 게임인지 적어주세요.', true); $('kind').focus(); return; }
-  $('go').disabled = true;
+  $('go').disabled = true; $('device').classList.add('on');
   try {
     const { job } = await api('games', { ...pick, topic: $('topic').value, detail: (pick.genre === 'free' && $('kind').value ? `게임 종류: ${$('kind').value}. ` : '') + $('detail').value });
     const meta = await wait(job, (m) => status($('status'), m));
     location.href = 'studio.html?id=' + meta.id;
-  } catch (e) { status($('status'), e.message, true); $('go').disabled = false; }
+  } catch (e) { status($('status'), e.message, true); $('go').disabled = false; $('device').classList.remove('on'); }
 };
 const recent = () => api('games').then((l) => { $('recent').hidden = !l.length; $('games').replaceChildren(...l.slice(0, 6).map((g) => make('a', { className: 'hint row', href: 'studio.html?id=' + g.id, textContent: g.title, style: 'text-decoration:none;color:inherit;font-weight:500' }))); }).catch(() => {});
 recent();

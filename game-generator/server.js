@@ -288,7 +288,6 @@ async function finish(id, body) {
 }
 
 const VIDEO = {
-  kling: { sizes: ['480p', '1080p'], set: 'model kling_4_5_preview, prompt_mode director', cite: (i) => `<<<image_${i}>>>` },
   seedance: { sizes: ['480p', '720p'], set: 'model seedance_2_5, generate_audio true', text: ', mode t2v', refs: ', mode omni_reference' },
   wan: { sizes: ['480p', '720p', '1080p'], set: 'model happy_wan, mode generate, generate_audio true' },
   muse: { sizes: [], set: 'model muse_video_2_0, mode generate' }
@@ -325,8 +324,7 @@ function trailer(id, config, dir, settings, prompt) {
     try { pics = await portraits(config); ids = await upload(session, pics); }
     catch (e) { ids = []; note = '캐릭터 그림을 올리지 못해서 글 설명으로만 만들었어요.'; console.error('참고 그림:', e.message); }
     say('예고편 장면을 구상하는 중');
-    const cite = settings.cite || ((i) => `reference image ${i}`);
-    const refs = ids.length ? `medias에는 ${JSON.stringify(ids.map((value) => ({ value, role: 'image_references' })))}를 이 순서 그대로 넣어. 프롬프트의 PROTAGONIST 줄 앞에 이 문장을 그대로 넣어: "${pics.map((p, i) => `${p.role} follows ${cite(i + 1)}`).join('; ')}. Keep each design (face, hair, colors, outfit, weapon, body shape) from its reference, redrawn in the feature-film anime style with cinematic proportions; do not copy the pixel or game art style or the white background."` : '이미지는 첨부하지 마.';
+    const refs = ids.length ? `medias에는 ${JSON.stringify(ids.map((value) => ({ value, role: 'image_references' })))}를 이 순서 그대로 넣어. 프롬프트의 PROTAGONIST 줄 앞에 이 문장을 그대로 넣어: "${pics.map((p, i) => `${p.role} follows reference image ${i + 1}`).join('; ')}. Keep each design (face, hair, colors, outfit, weapon, body shape) from its reference, redrawn in the feature-film anime style with cinematic proportions; do not copy the pixel or game art style or the white background."` : '이미지는 첨부하지 마.';
     const { title, tagline, topic } = config;
     const about = `주제: ${topic}\n제목: ${title}\n한 줄 소개: ${tagline}`;
     const reply = await agent.ask(session, `${doc('TRAILER.md').replace('__SETTINGS__', settings.set + ((ids.length ? settings.refs : settings.text) || '')).replace('__REFS__', () => refs)}\n\n## 이번 주제\n\n${about}\n\n## 게임 캐릭터\n\n${pics.map((p) => `- ${p.role}: ${p.text || '참고 그림과 똑같이'}`).join('\n') || '설명 없음. 주제에 맞게 정해.'}${prompt ? `\n\n## 이미 완성한 프롬프트\n\n새로 쓰지 말고 아래 프롬프트를 그대로 써서 영상만 만들어.\n\n${prompt}` : ''}`, () => say('애니메이션 예고편을 만드는 중'), 1500000);
