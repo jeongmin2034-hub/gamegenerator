@@ -25,13 +25,45 @@ const game = {
   applied: ['주제에 맞는 캐릭터 3명과 우주 배경', '15초, 28초에 김치가 익는 특별 규칙'], skipped: []
 };
 
+const FREE = `{
+  time: 90, scale: 1.2, keys: [['← → · 마우스', '움직이기'], ['스페이스', '공 쏘기']],
+  init(g) { const b = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) b.push({ x: 92 + c * 86, y: 120 + r * 38, k: r % 4, hp: r === 0 ? 2 : 1 }); g.s = { x: 480, b, ball: { x: 480, y: 430, vx: 0, vy: 0 } }; },
+  step(g, dt) {
+    const s = g.s, q = s.ball, K = g.keys, k = HanGame.kit; let d = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0); if (g.moved) s.x = g.mx; if (g.auto) d = k.clamp((q.x - s.x) / 20, -1, 1); s.x = k.clamp(s.x + d * 620 * dt, 80, 880);
+    if (!q.vy) { q.x = s.x; q.y = 440; if (g.tap.Space || g.tap.mouse || g.auto) { q.vx = g.rnd(-180, 180); q.vy = -430 * g.hard.pace; g.beep(500, 0.1, 'triangle', 900, 0.06); } return; }
+    q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 20 || q.x > 940) { q.vx = Math.abs(q.vx) * (q.x < 20 ? 1 : -1); } if (q.y < 90) q.vy = Math.abs(q.vy);
+    if (q.vy > 0 && q.y > 448 && q.y < 480 && Math.abs(q.x - s.x) < 84) { q.vy = -Math.abs(q.vy) * 1.02; q.vx = (q.x - s.x) * 5; g.combo = 0; g.beep(320, 0.07, 'triangle', 500, 0.05); }
+    if (q.y > 560) { g.safe = 0; g.hurt(q.x, 500); q.vy = 0; }
+    const h = s.b.find((o) => Math.abs(o.x - q.x) < 52 && Math.abs(o.y - q.y) < 27); if (h) { h.hp--; q.vy *= -1; g.shake = 0.2; g.burst(h.x, h.y, 14, ['#FFD43B', '#FF5A5F', '#FFFFFF']); g.add(80, h.x, h.y); if (h.hp <= 0) s.b.splice(s.b.indexOf(h), 1); g.beep(600 + g.combo * 30, 0.08, 'square', 300, 0.04); }
+    if (!s.b.length) { g.score += 3000; if (g.auto) g.mod.init(g); else g.finish(); }
+  },
+  draw(g, c, P) {
+    const s = g.s; g.backdrop(c, P, 380, g.clock * 10); c.fillStyle = P.path[0]; c.fillRect(-40, 380, 1040, 220); g.gray(c);
+    s.b.forEach((o) => { c.fillStyle = ['#FF5A5F', '#FFD43B', '#5BD66B', '#4DB6FF'][o.k]; c.strokeStyle = '#1B1D2E'; c.lineWidth = 4; c.beginPath(); c.roundRect(o.x - 39, o.y - 15, 78, 30, 8); c.fill(); c.stroke(); });
+    c.fillStyle = g.world.accent; c.beginPath(); c.roundRect(s.x - 78, 456, 156, 20, 10); c.fill(); c.stroke(); g.spr(c, 'studentSide', s.x, 540, 80); g.glow(c, s.ball.x, s.ball.y, 60, g.world.accent, 0.7); g.spr(c, 'pencil', s.ball.x, s.ball.y + 22, 46, { shadow: 0, rot: g.clock * 8 });
+  },
+  hud(g) { g.text('남은 벽돌 ' + g.s.b.length, 28, 120, 22); }
+}`;
+const words = (text, r) => (/그림은 제미나이가 그려/.test(text) && r.art ? { ...r, art: Object.fromEntries([...Object.keys(r.art), ...(/장르: mystery/.test(text) ? ['suspect1', 'suspect2', 'suspect3', 'room', 'backdrop', 'floor', 'side', 'wall', 'soil'] : ['enemy2', 'gem', 'backdrop', 'floor', 'side', 'wall', 'soil'])].map((k) => [k, `FAKE ${k} a chubby space courier with a red apron`])) } : r);
 const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
-let n = 0;
+let n = 0, last = '';
 const pending = new Map();
 async function prompt(id, { sessionId, prompt: content }) {
   const text = content[0].text;
   let reply;
-  if (text.includes('generate_video')) {
+  const engine = text.match(/## 추가할 기능\n\n(.+)/)?.[1] || (text.startsWith('적용하지 못했어') ? last : '');
+  if (engine) {
+    last = engine;
+    const line = '      if (race) this.race(dt, run, pace); else this.shoot(dt, pace);';
+    const code = engine === '고장' ? '      this.none.x = 1;' : engine === '무한' ? '      while (true) {}' : `      this.dash = Math.max(0, (this.dash || 0) - dt);\n      if (K.ArrowUp && !this.dash) { this.dash = 1; this.safe = 0.4; this.px = clamp(this.px + Math.sign(this.vx) * 0.5, -1, 1); this.pop(this.px, 0.05, '대시!', '#5FE1FF', 34); }`;
+    reply = `<<<<<<< FIND\n${line}\n=======\n${code}\n${line}\n>>>>>>> REPLACE`;
+  } else if (text.startsWith('연결 확인')) {
+    globalThis.late = (globalThis.late ?? Number(process.env.FAKE_LATE || 0)) - 1; reply = globalThis.late >= 0 ? 'NO' : 'YES';
+  } else if (text.includes('generate_image로')) {
+    reply = { images: [...text.matchAll(/## 그림 (\d+) \(model \S+, aspect_ratio (\S+), resolution/g)].map((m, i) => ({ index: i, url: process.env.FAKE_IMAGE ? `${process.env.FAKE_IMAGE}/${m[2].replace(':', 'x')}/${(text.split(`## 그림 ${i} `)[1] || '').split('## 그림')[0].match(/Cell \d+/g)?.length || 1}.png` : '', error: process.env.FAKE_IMAGE ? '' : '힉스필드 연결 안 됨' })) };
+  } else if (text.includes('이미 만든 게임의 그림을')) {
+    reply = { art: Object.fromEntries(text.match(/영어 설명만 써줘: (.+)/)[1].split(', ').map((k) => [k, `FAKE ${k} a chubby space courier`])) };
+  } else if (text.includes('generate_video')) {
     const allowed = [];
     for (const toolCall of [{ title: 'rm -rf generate_video', kind: 'execute' }, { title: 'write file', kind: 'edit' }, { title: 'higgsfield/generate_video', kind: 'other' }]) {
       const pid = 'p' + ++n;
@@ -39,12 +71,15 @@ async function prompt(id, { sessionId, prompt: content }) {
       send({ id: pid, method: 'session/request_permission', params: { sessionId, toolCall, options: [{ optionId: 'yes', kind: 'allow_once' }, { optionId: 'no', kind: 'reject_once' }] } });
       allowed.push((await answer).outcome.optionId);
     }
-    reply = { prompt: 'practice', videoUrl: '', error: '연습 모드라서 영상은 만들지 않아요.' + (allowed.join() === 'no,no,yes' ? '' : ' 권한 검사 실패: ' + allowed) };
+    reply = { prompt: text.includes('이미 완성한 프롬프트') ? 'reused '.repeat(100) : 'practice '.repeat(100), videoUrl: '', error: '연습 모드라서 영상은 만들지 않아요. [' + (text.match(/영상 1개만 만들어\. (.*?), duration/) || [])[1] + ']' + (allowed.join() === 'no,no,yes' ? '' : ' 권한 검사 실패: ' + allowed) };
   } else if (text.includes('수정 요청:')) {
     const ask = text.split('수정 요청:')[1].split('\n')[0];
-    reply = /목숨/.test(ask) ? { tune: { lives: 5 }, applied: ['목숨 3개 → 5개'], skipped: [] } : /친구|2인/.test(ask) ? { applied: [], skipped: ['2인 플레이는 아직 지원하지 않아요'] } : { tune: { speed: 1.25 }, words: { hurt: '앗 매워!' }, applied: ['전체 속도 25% 증가', '맞았을 때 대사 변경'], skipped: [] };
-  } else reply = game;
-  const out = '```json\n' + JSON.stringify(reply) + '\n```';
+    if (/대시|고장|무한/.test(ask)) reply = { engine: /고장/.test(ask) ? '고장' : /무한/.test(ask) ? '무한' : '위쪽 방향키로 짧게 대시', applied: [], skipped: [] };
+    else if (/훅오류/.test(ask)) reply = { hooks: '({ onUpdate(g) { g.nothing.x = 1; } })', applied: ['오류'], skipped: [] };
+    else if (/레벨/.test(ask)) reply = { levels: { label: '김치력', need: 2, grow: 1.2, rewards: [{ text: '배추 +1', gun: { count: 1 } }, { text: '공격력 UP', gun: { power: 1, size: 0.3 } }, { text: '연사 UP', gun: { rate: 0.3 } }] }, applied: ['레벨업 추가'], skipped: [] };
+    else reply = /목숨/.test(ask) ? { tune: { lives: 5 }, applied: ['목숨 3개 → 5개'], skipped: [] } : /친구|2인/.test(ask) ? { applied: [], skipped: ['2인 플레이는 아직 지원하지 않아요'] } : { tune: { speed: 1.25 }, words: { hurt: '앗 매워!' }, applied: ['전체 속도 25% 증가', '맞았을 때 대사 변경'], skipped: [] };
+  } else reply = /장르: free/.test(text) ? '```json\n' + JSON.stringify(words(text, { ...game, title: '김치 벽돌깨기', hooks: '' })) + '\n```\n\n```js\n' + FREE + '\n```' : words(text, /이미지 생성에 실패/.test(text) ? { art: game.art } : game);
+  const out = typeof reply === 'string' ? reply : '```json\n' + JSON.stringify(reply) + '\n```';
   for (let i = 0; i < out.length; i += 1200) {
     send({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: out.slice(i, i + 1200) } } } });
     await new Promise((r) => setTimeout(r, 60));

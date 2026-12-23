@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import fs from 'node:fs';
+import path from 'node:path';
 
-const VIDEO_TOOLS = /generate_video|estimate_video_cost|jobs_wait|job_display|show_generation|models_explore|balance|get_memory|get_preset_instructions/;
+const VIDEO_TOOLS = /generate_video|generate_image|estimate_video_cost|jobs_wait|job_display|show_generation|models_explore|balance|get_memory|get_preset_instructions/;
 
 export class Agent {
-  constructor({ cmd, args, cwd }) {
-    Object.assign(this, { cmd, args, cwd, next: 1, waiting: new Map(), listeners: new Map(), videoSessions: new Set() });
+  constructor({ cmd, args, cwd, name = 'Kiro', login = 'kiro-cli login', meta }) {
+    Object.assign(this, { cmd, args, cwd, name, login, meta, next: 1, waiting: new Map(), listeners: new Map(), videoSessions: new Set() });
   }
 
   start() {
@@ -15,13 +16,14 @@ export class Agent {
   }
 
   async connect() {
-    fs.mkdirSync(this.cwd, { recursive: true });
-    this.child = spawn(this.cmd, this.args, { cwd: this.cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    fs.mkdirSync(path.join(this.cwd, '.kiro', 'settings'), { recursive: true });
+    fs.writeFileSync(path.join(this.cwd, '.kiro', 'settings', 'mcp.json'), JSON.stringify({ mcpServers: { higgsfield: { url: 'https://mcp.higgsfield.ai/mcp' } } }, null, 2));
+    this.child = spawn(this.cmd, this.args, { cwd: this.cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, GEMINI_API_KEY: undefined } });
     this.log = '';
     this.child.stderr.on('data', (d) => { this.log = (this.log + d).slice(-2000); });
     this.child.stdin.on('error', () => {});
-    this.child.on('error', (e) => this.fail(e.code === 'ENOENT' ? `${this.cmd}를 찾을 수 없어요. Kiro CLI가 설치됐는지 확인하거나 .env의 KIRO_CMD에 전체 경로를 적어주세요.` : e.message));
-    this.child.on('exit', (code) => this.fail(`Kiro가 종료됐어요(코드 ${code}). ${this.log.trim().slice(-300)}`));
+    this.child.on('error', (e) => this.fail(e.code === 'ENOENT' ? `${this.cmd}를 찾을 수 없어요. 설치됐는지 확인하거나 .env의 KIRO_CMD에 전체 경로를 적어주세요.` : e.message));
+    this.child.on('exit', (code) => this.fail(`${this.name}가 종료됐어요(코드 ${code}). ${this.log.trim().slice(-300)}`));
     readline.createInterface({ input: this.child.stdout }).on('line', (l) => this.receive(l));
     await this.call('initialize', {
       protocolVersion: 1,
@@ -39,7 +41,7 @@ export class Agent {
 
   stop() {
     const child = this.child;
-    this.fail('Kiro 연결을 닫았어요.');
+    this.fail('연결을 닫았어요.');
     if (child) child.kill();
   }
 
@@ -53,7 +55,7 @@ export class Agent {
       const timer = setTimeout(() => {
         this.waiting.delete(id);
         if (params.sessionId) this.send({ method: 'session/cancel', params: { sessionId: params.sessionId } });
-        reject(new Error('Kiro의 응답이 너무 오래 걸려서 멈췄어요.'));
+        reject(new Error(this.name + '의 응답이 너무 오래 걸려서 멈췄어요.'));
       }, limit);
       this.waiting.set(id, { resolve, reject, timer });
       this.send({ id, method, params });
@@ -69,7 +71,7 @@ export class Agent {
     if (!w) return;
     this.waiting.delete(msg.id);
     clearTimeout(w.timer);
-    if (msg.error) w.reject(new Error(explain(msg.error)));
+    if (msg.error) w.reject(new Error(explain(msg.error, this)));
     else w.resolve(msg.result);
   }
 
@@ -96,7 +98,7 @@ export class Agent {
 
   async session({ video = false } = {}) {
     await this.start();
-    const { sessionId } = await this.call('session/new', { cwd: this.cwd, mcpServers: [] }, 90000);
+    const { sessionId } = await this.call('session/new', { cwd: this.cwd, mcpServers: [], ...(this.meta ? { _meta: this.meta(video) } : {}) }, 90000);
     if (video) this.videoSessions.add(sessionId);
     return sessionId;
   }
@@ -114,9 +116,9 @@ export class Agent {
   }
 }
 
-function explain(error) {
+function explain(error, { name, login }) {
   const text = `${error.message || ''} ${typeof error.data === 'string' ? error.data : JSON.stringify(error.data || '')}`;
-  if (/auth|log ?in|sign/i.test(text)) return 'Kiro에 로그인되어 있지 않아요. 터미널에서 kiro-cli login을 실행해주세요.';
+  if (/auth|log ?in|sign/i.test(text)) return `${name}에 로그인되어 있지 않아요. 터미널에서 ${login}을 실행해주세요.`;
   if (/limit|quota|credit|throttl/i.test(text)) return '생성 한도가 끝났어요. 이미 만든 게임은 계속 플레이할 수 있어요.';
-  return `Kiro 오류: ${text.trim().slice(0, 300)}`;
+  return `${name} 오류: ${text.trim().slice(0, 300)}`;
 }

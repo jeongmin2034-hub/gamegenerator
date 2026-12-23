@@ -6,7 +6,15 @@
   "scripts": {
     "start": "node server.js",
     "practice": "node server.js --practice",
-    "check": "node test/check-kiro.js"
+    "check": "node test/check.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=22"
+  },
+  "optionalDependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.119.2"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
 }

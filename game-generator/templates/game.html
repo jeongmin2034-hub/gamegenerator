@@ -20,6 +20,7 @@ const config = __CONFIG__;
 const canvas = document.getElementById('game');
 HanGame.create(canvas, { ...config, mode: 'play', hooks: window.HOOKS || {} });
 canvas.focus();
+addEventListener('focus', () => canvas.focus());
 </script>
 </body>
 </html>

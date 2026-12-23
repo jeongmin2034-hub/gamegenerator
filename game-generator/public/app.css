@@ -35,6 +35,7 @@ textarea { resize: vertical; }
 .status { padding: 14px 18px; font-weight: 600; background: #fff; border: 2px solid #171A2B; border-radius: 12px; }
 .status.fail { background: #FFE3E0; }
 .stage { width: 100%; aspect-ratio: 16 / 9; display: block; border: 2px solid #171A2B; border-radius: 16px; background: #171A2B; }
+.stage:fullscreen { border: 0; border-radius: 0; }
 .panel { background: #fff; border: 2px solid #171A2B; border-radius: 16px; }
 .done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 24px; }
 .done b { font-size: 18px; }

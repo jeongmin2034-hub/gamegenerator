@@ -25,7 +25,7 @@ canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
 .btn:hover { filter: brightness(1.08); }
 .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn.white { background: #fff; }
-.btn[hidden] { display: none; }
+[hidden] { display: none !important; }
 main { max-width: 1320px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 48px) 88px; display: grid; gap: 76px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; }
 .shot { border: 2px solid #171A2B; border-radius: 16px; overflow: hidden; }
@@ -58,26 +58,31 @@ video { display: block; width: 100%; aspect-ratio: 16 / 9; }
 <section><h2>조작법</h2><dl>
 <div><dt>← → ↑ ↓</dt><dd>움직이기</dd></div>
 <div id="attack"><dt>스페이스</dt><dd>공격</dd></div>
+<div id="skill" hidden><dt>Shift</dt><dd></dd></div>
 <div><dt>마우스</dt><dd>움직이고 누르기</dd></div>
 <div><dt>R</dt><dd>다시 하기</dd></div>
 </dl></section>
 </main>
 <dialog id="player"><video id="video" src="trailer.mp4" preload="metadata" controls playsinline></video><div class="end" id="end">__TITLE__</div><button class="close" id="close">닫기</button></dialog>
 <script>__ENGINE__</script>
+<script>__HOOKS__</script>
 <script>
 const config = __CONFIG__;
 const $ = (id) => document.getElementById(id);
 const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
 HanGame.poster($('poster'), config);
-if (config.genre === 'racing') $('attack').remove();
-const race = config.genre === 'racing';
+const play = config.play || {}, skill = { jump: '점프', dash: '대시', shield: '방패' }[play.action];
+if (config.genre === 'racing' || (play.mode && play.mode !== 'shoot')) $('attack').remove();
+if (skill) { $('skill').hidden = false; $('skill').querySelector('dd').textContent = skill; }
+const race = config.genre === 'racing', mod = HanGame.modes && HanGame.modes[config.genre];
+if (mod && mod.keys) document.querySelector('dl').replaceChildren(...mod.keys.filter((k) => k[0]).concat([['R', '다시 하기']]).map(([k, v]) => { const d = make('div'); d.append(make('dt', { textContent: k }), make('dd', { textContent: v })); return d; }));
 const cameras = [config.camera, config.camera === 'side' ? 'back' : 'side', config.camera === 'shoulder' ? 'back' : 'shoulder'];
 config.features.forEach((f, i) => {
   const canvas = make('canvas', { role: 'img', ariaLabel: f.title });
   $('features').append(make('div', {}, make('div', { className: 'shot' }, canvas), make('h3', { textContent: f.title }), make('p', { textContent: f.desc })));
-  HanGame.create(canvas, { ...config, mode: 'demo', hud: false, camera: race ? config.camera : cameras[i], at: race ? [8, 14, 22][i] : [9, 22, config.tune.time * 0.57 + 3][i] });
+  HanGame.create(canvas, { ...config, mode: 'demo', hud: false, camera: race || mod ? config.camera : cameras[i], at: mod ? [0.08, 0.3, 0.64][i] * config.tune.time : race ? [8, 14, 22][i] : [9, 22, config.tune.time * 0.57 + 3][i] });
 });
-config.characters.slice(0, race ? 2 : 3).forEach((c) => $('cast').append(make('div', { className: 'cast' }, make('img', { alt: c.name, src: 'data:image/svg+xml,' + encodeURIComponent(config.art[c.art] || '') }), make('h3', { textContent: c.name }), make('p', { textContent: c.desc }))));
+config.characters.slice(0, race ? 2 : 3).forEach((c) => $('cast').append(make('div', { className: 'cast' }, make('img', { alt: c.name, src: (config.art[c.art] || '').startsWith('data:') ? config.art[c.art] : 'data:image/svg+xml,' + encodeURIComponent(config.art[c.art] || '') }), make('h3', { textContent: c.name }), make('p', { textContent: c.desc }))));
 const video = $('video'), box = $('player');
 const showButton = () => { $('watch').hidden = false; };
 if (video.readyState > 0) showButton(); else video.addEventListener('loadedmetadata', showButton);

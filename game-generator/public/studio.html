@@ -11,18 +11,30 @@
 <header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계" id="steps"><span>1 만들기</span><span class="on">2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
 <main style="gap: 32px">
 <section class="stack" style="flex: 999 1 640px">
-<div class="row" style="justify-content: space-between"><h1 id="title" style="font-size: 32px"></h1><span class="muted" id="info" style="font-weight: 600"></span></div>
-<iframe class="stage" id="stage" title="게임" sandbox="allow-scripts" allow="autoplay"></iframe>
+<div class="row" style="justify-content: space-between"><h1 id="title" style="font-size: 32px"></h1><div class="row" style="gap: 16px"><span class="muted" id="info" style="font-weight: 600"></span><button type="button" class="chip" id="full">전체화면</button></div></div>
+<iframe class="stage" id="stage" title="게임" sandbox="allow-scripts allow-pointer-lock" allow="autoplay"></iframe>
 <div class="row"><b>버전</b><span class="row" id="versions"></span></div>
 <div class="panel done">
 <div><b id="doneText">지금 버전이 마음에 들면 마무리하세요</b>
 <label class="check"><input type="checkbox" id="video">힉스필드로 AI 애니메이션 예고편도 만들기</label>
-<label class="check" id="hdBox" hidden><input type="checkbox" id="hd">1080p로 만들기 (37.5크레딧). 끄면 720p (15크레딧)</label></div>
+<div class="stack" id="hdBox" hidden style="gap: 10px; margin-top: 12px"><div class="row"><span class="muted">영상 모델</span><span class="row" id="models"></span></div><div class="row" id="sizeRow"><span class="muted">화질</span><span class="row" id="sizes"></span></div><p class="muted" id="modelNote"></p></div></div>
 <button class="btn" id="finish">트레일러·소개 페이지 만들기</button>
 </div>
+<details class="panel" id="paint" style="padding: 20px 24px"><summary style="cursor: pointer"><b>AI 그림으로 업그레이드</b></summary>
+<div class="row" style="margin: 16px 0; align-items: center"><button type="button" class="btn" id="repaint">힉스필드로 한 번에 다시 그리기</button><span class="muted">캐릭터와 배경을 전부 새로 그려서 새 버전으로 만들어요</span></div>
+<b>또는 제미나이 앱에서 직접 그리기</b>
+<ol class="muted" style="line-height: 1.9; margin: 12px 0">
+<li>바꿀 그림을 골라 <b>밑그림 복사</b>를 누르고, <a href="https://gemini.google.com/app" target="_blank" rel="noopener">제미나이 앱</a> 입력칸에 붙여넣기(Ctrl+V)</li>
+<li><b>부탁할 글 복사</b>를 누르고, 같은 입력칸에 붙여넣어 보내기</li>
+<li>완성된 그림을 원본 크기로 복사하거나 저장한 다음, 이 화면에서 Ctrl+V 또는 <b>그림 넣기</b></li>
+</ol>
+<div class="row" id="parts"></div>
+<div class="row" style="margin-top: 12px; align-items: center"><img id="sheet" alt="밑그림 미리보기" style="height: 150px; border-radius: 10px; border: 2px solid #171A2B"><button type="button" class="btn plain" id="copySheet">밑그림 복사</button><button type="button" class="btn plain" id="copyAsk">부탁할 글 복사</button><label class="btn" style="cursor: pointer">그림 넣기<input type="file" id="picture" accept="image/png,image/jpeg,image/webp" style="position: absolute; opacity: 0; width: 1px"></label></div>
+</details>
 <div class="panel done" id="result" hidden>
 <b id="resultText">소개 페이지가 완성됐어요</b>
-<div class="row"><a class="btn plain" id="open" target="_blank" rel="noopener">소개 페이지 보기</a><button class="btn plain" id="copy" hidden>주소 복사</button><button class="btn" id="publish">학과에 공개</button></div>
+<div class="row"><a class="btn plain" id="open" target="_blank" rel="noopener">소개 페이지 보기</a><a class="btn plain" id="download">전체 다운로드</a><button class="btn plain" id="copy" hidden>주소 복사</button><button class="btn" id="publish">학과에 공개</button></div>
+<p class="muted" id="guide" hidden style="width: 100%">받은 ZIP 파일을 공유 플랫폼의 "내 프로젝트 올리기"에 그대로 올리면 공개돼요.</p>
 </div>
 <div class="status" id="status" role="status" hidden></div>
 </section>
@@ -35,24 +47,24 @@
 <script src="app.js"></script>
 <script>
 const id = new URLSearchParams(location.search).get('id');
-const NAMES = { shooting: '슈팅', racing: '레이싱', back: '3인칭 백뷰', shoulder: '3인칭 숄더뷰', top: '탑뷰', quarter: '쿼터뷰', side: '사이드뷰', low: '하', mid: '중', high: '상' };
-let meta, version;
-const busy = (on) => { for (const b of ['send', 'finish', 'publish']) $(b).disabled = on; };
+const NAMES = { survivor: '서바이버라이크', fps: '1인칭 FPS', fighting: '격투', platformer: '플랫포머', puzzle: '퍼즐', mystery: '추리', rhythm: '리듬', free: '자유 장르', first: '1인칭', front: '정면', shooting: '슈팅', racing: '레이싱', back: '3인칭 백뷰', shoulder: '숄더뷰', low: '로우앵글', high: '하이앵글', top: '탑뷰', bird: '버드아이뷰', quarter: '쿼터뷰', quarterL: '쿼터뷰(왼쪽)', side: '사이드뷰', dynamic: '다이나믹뷰' }, STYLE = Object.fromEntries([['cartoon', '카툰'], ['pixel', '픽셀 아트'], ['retro', '레트로 오락실'], ['neon', '네온'], ['watercolor', '수채화'], ['paper', '종이공예'], ['comic', '만화책'], ['noir', '느와르'], ['clay', '클레이'], ['doodle', '공책 낙서']]), LEVEL = { low: '하', mid: '중', high: '상' };
+let meta, version, auto = false;
+const busy = (on) => { for (const b of ['send', 'finish', 'publish', 'repaint']) $(b).disabled = on; };
 const step = (n) => [...$('steps').children].forEach((s, i) => s.classList.toggle('on', i === n));
 function show(v) {
   version = v;
-  $('stage').src = '/games/' + id + '/v' + v + '/game.html';
+  $('stage').src = '/games/' + id + '/v' + v + '/game.html'; if ($('paint').open) loadParts();
   $('versions').replaceChildren(...meta.versions.map((x) => { const b = make('button', { type: 'button', className: 'chip', textContent: x.n === 1 ? '1 처음 만든 게임' : x.n + ' ' + (x.ask.length > 12 ? x.ask.slice(0, 12) + '…' : x.ask), onclick: () => show(x.n) }); b.setAttribute('aria-pressed', x.n === v); return b; }));
 }
 function render() {
   $('title').textContent = meta.title; document.title = meta.title;
-  $('info').textContent = NAMES[meta.genre] + ' · ' + NAMES[meta.camera] + ' · 그래픽 ' + NAMES[meta.quality];
+  $('info').textContent = NAMES[meta.genre] + ' · ' + NAMES[meta.camera] + ' · ' + (STYLE[meta.style] || '카툰') + ' · 그래픽 ' + LEVEL[meta.quality] + ' · 난이도 ' + LEVEL[meta.difficulty || 'mid'];
   const line = (label, list) => (list.length ? [make('b', { textContent: label }), make('ul', {}, ...list.map((t) => make('li', { textContent: t })))] : []);
   $('log').replaceChildren(...meta.versions.flatMap((v) => [make('div', { className: 'me', textContent: v.ask }), make('div', { className: 'ai' }, make('div', { textContent: '버전 ' + v.n + ' 완성', style: 'font-weight:700' }), ...line('반영', v.applied), ...line('반영 못 함', v.skipped))]));
   $('log').scrollTop = 1e6;
-  $('result').hidden = !meta.final;
+  $('result').hidden = !meta.final; $('download').href = '/api/games/' + id + '/download';
   if (meta.final) { $('open').href = '/games/' + id + '/final/intro.html'; $('resultText').textContent = meta.published ? '학과에 공개했어요' : '버전 ' + meta.final + '의 소개 페이지가 완성됐어요'; }
-  $('copy').hidden = !meta.published; $('publish').hidden = !!meta.published;
+  $('copy').hidden = !meta.published; $('publish').hidden = !!meta.published || !auto; $('download').className = auto ? 'btn plain' : 'btn'; $('guide').hidden = auto || !!meta.published;
   if (meta.published) $('open').href = meta.published;
   step(meta.published ? 3 : meta.final ? 2 : 1);
 }
@@ -63,15 +75,44 @@ $('form').onsubmit = (e) => { e.preventDefault(); work(async () => {
   $('log').append(make('div', { className: 'me', textContent: $('ask').value })); $('log').scrollTop = 1e6;
   meta = await wait(job, say); $('ask').value = ''; say(''); render(); show(meta.versions.at(-1).n);
 }); };
+let parts = [], part;
+const sheetUrl = () => '/api/games/' + id + '/sheet?v=' + version + '&part=' + part.id;
+async function loadParts() {
+  if (!$('paint').open) return;
+  parts = await api('games/' + id + '/parts?v=' + version); part = parts.find((p) => part && p.id === part.id) || parts[0];
+  $('parts').replaceChildren(...parts.map((p) => { const b = make('button', { type: 'button', className: 'chip', textContent: p.label, onclick: () => { part = p; loadParts(); } }); b.setAttribute('aria-pressed', p.id === part.id); return b; }));
+  $('sheet').src = sheetUrl();
+}
+const flash = (b, t) => { const old = b.dataset.t || (b.dataset.t = b.textContent); b.textContent = t; setTimeout(() => { b.textContent = old; }, 1500); };
+$('paint').ontoggle = () => loadParts().catch((e) => status($('status'), e.message, true));
+$('copySheet').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': fetch(sheetUrl()).then((r) => r.blob()) })]); flash($('copySheet'), '복사했어요'); } catch { window.open(sheetUrl()); } };
+$('copyAsk').onclick = async () => { await navigator.clipboard.writeText(part.prompt); flash($('copyAsk'), '복사했어요'); };
+$('repaint').onclick = () => work(async () => { const { job } = await api('games/' + id + '/repaint', { version }); meta = await wait(job, say); say('새 그림으로 바꿨어요.'); render(); show(meta.versions.at(-1).n); });
+const putPicture = (file) => work(async () => {
+  const res = await fetch('/api/games/' + id + '/art?v=' + version + '&part=' + part.id, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file }), data = await res.json(); if (!res.ok) throw new Error(data.error);
+  meta = await wait(data.job, say); say('새 그림을 넣었어요.'); render(); show(meta.versions.at(-1).n); const i = parts.indexOf(part); if (parts[i + 1]) part = parts[i + 1]; await loadParts();
+});
+$('picture').onchange = () => { if ($('picture').files[0]) putPicture($('picture').files[0]); $('picture').value = ''; };
+addEventListener('paste', (e) => { const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/')); if (file && part && $('paint').open) { e.preventDefault(); putPicture(file); } });
+const MODELS = { seedance: ['Seedance 2.5', ['480p', '720p'], '힉스필드 기본 모델이에요. 화질이 높을수록 한도를 더 써요'], kling: ['Kling 4.5', ['480p', '1080p'], '체험판에서 거절된 적이 있어요. 안 되면 다른 모델을 골라주세요'], wan: ['Happy Wan', ['480p', '720p', '1080p'], '화질을 세 단계로 고를 수 있어요. 높을수록 한도를 더 써요'], muse: ['Muse Video 2.0', [], '화질은 720p로 정해져 있어요'] };
+const film = { model: 'seedance', size: '480p' };
+function films() {
+  const [, sizes, note] = MODELS[film.model]; if (!sizes.includes(film.size)) film.size = sizes[0] || '';
+  const chips = (box, list, key) => $(box).replaceChildren(...list.map(([v, label]) => { const b = make('button', { type: 'button', className: 'chip', textContent: label, onclick: () => { film[key] = v; films(); $(box).querySelector('[aria-pressed=true]').focus(); } }); b.setAttribute('aria-pressed', v === film[key]); return b; }));
+  chips('models', Object.entries(MODELS).map(([k, m]) => [k, m[0]]), 'model'); chips('sizes', sizes.map((x) => [x, x]), 'size');
+  $('sizeRow').hidden = !sizes.length; $('modelNote').textContent = note + '.';
+}
+films();
 $('video').onchange = () => { $('hdBox').hidden = !$('video').checked; };
 $('finish').onclick = () => work(async () => {
-  const r = await api('games/' + id + '/final', { version, video: $('video').checked, hd: $('hd').checked });
+  const r = await api('games/' + id + '/final', { version, video: $('video').checked, ...film });
   meta = r.meta; render(); say('소개 페이지를 만들었어요.');
   if (r.job) { await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요.'); }
 });
+$('full').onclick = async () => { try { await $('stage').requestFullscreen(); $('stage').focus(); } catch { status($('status'), '이 브라우저에서는 전체화면을 쓸 수 없어요.', true); } };
 $('publish').onclick = () => work(async () => { say('공개하는 중'); meta = await api('games/' + id + '/publish', {}); say(''); render(); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText(meta.published); $('copy').textContent = '복사했어요'; };
-api('games/' + id).then((m) => { meta = m; render(); show(m.versions.at(-1).n); }).catch((e) => { status($('status'), e.message, true); busy(true); });
+api('state').then((s) => { auto = s.platform; return api('games/' + id); }).then((m) => { meta = m; render(); show(m.versions.at(-1).n); }).catch((e) => { status($('status'), e.message, true); busy(true); });
 </script>
 </body>
 </html>
