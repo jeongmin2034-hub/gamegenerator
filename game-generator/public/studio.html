@@ -16,7 +16,7 @@
 <div class="row"><b>버전</b><span class="row" id="versions"></span></div>
 <div class="panel done">
 <div><b id="doneText">지금 버전이 마음에 들면 마무리하세요</b>
-<label class="check"><input type="checkbox" id="video">힉스필드로 AI 애니메이션 예고편도 만들기</label>
+<label class="check"><input type="checkbox" id="video">게임 캐릭터가 나오는 AI 애니메이션 예고편도 만들기</label>
 <div class="stack" id="hdBox" hidden style="gap: 10px; margin-top: 12px"><div class="row"><span class="muted">영상 모델</span><span class="row" id="models"></span></div><div class="row" id="sizeRow"><span class="muted">화질</span><span class="row" id="sizes"></span></div><p class="muted" id="modelNote"></p></div></div>
 <button class="btn" id="finish">트레일러·소개 페이지 만들기</button>
 </div>
@@ -107,7 +107,7 @@ $('video').onchange = () => { $('hdBox').hidden = !$('video').checked; };
 $('finish').onclick = () => work(async () => {
   const r = await api('games/' + id + '/final', { version, video: $('video').checked, ...film });
   meta = r.meta; render(); say('소개 페이지를 만들었어요.');
-  if (r.job) { await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요.'); }
+  if (r.job) { const made = await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요. ' + (made.note || '')); }
 });
 $('full').onclick = async () => { try { await $('stage').requestFullscreen(); $('stage').focus(); } catch { status($('status'), '이 브라우저에서는 전체화면을 쓸 수 없어요.', true); } };
 $('publish').onclick = () => work(async () => { say('공개하는 중'); meta = await api('games/' + id + '/publish', {}); say(''); render(); });

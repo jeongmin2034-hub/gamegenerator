@@ -3,11 +3,11 @@ import readline from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VIDEO_TOOLS = /generate_video|generate_image|estimate_video_cost|jobs_wait|job_display|show_generation|models_explore|balance|get_memory|get_preset_instructions/;
+const VIDEO_TOOLS = /generate_video|generate_image|media_upload|media_confirm|estimate_video_cost|jobs_wait|job_display|show_generation|models_explore|balance|get_memory|get_preset_instructions/;
 
 export class Agent {
   constructor({ cmd, args, cwd, name = 'Kiro', login = 'kiro-cli login', meta }) {
-    Object.assign(this, { cmd, args, cwd, name, login, meta, next: 1, waiting: new Map(), listeners: new Map(), videoSessions: new Set() });
+    Object.assign(this, { cmd, args, cwd, name, login, meta, next: 1, waiting: new Map(), listeners: new Map(), taps: new Map(), videoSessions: new Set() });
   }
 
   start() {
@@ -90,6 +90,7 @@ export class Agent {
   notify(params) {
     const u = params.update || params;
     const kind = String(u.sessionUpdate || u.type || '').toLowerCase().replace(/_/g, '');
+    if (kind === 'toolcallupdate' && this.taps.has(params.sessionId)) this.taps.get(params.sessionId).push(...strings([u.content, u.rawOutput]));
     if (kind !== 'agentmessagechunk') return;
     const text = u.content?.text ?? u.text ?? (typeof u.content === 'string' ? u.content : '');
     const listen = this.listeners.get(params.sessionId);
@@ -115,6 +116,8 @@ export class Agent {
     }
   }
 }
+
+function strings(v) { return typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []; }
 
 function explain(error, { name, login }) {
   const text = `${error.message || ''} ${typeof error.data === 'string' ? error.data : JSON.stringify(error.data || '')}`;

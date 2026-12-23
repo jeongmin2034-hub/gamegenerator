@@ -9,9 +9,27 @@ function lines(text, max) {
   return out.slice(0, 2);
 }
 
+const hasIn = (art) => (k) => typeof art[k] === 'string' && art[k].length > 20;
+
+export async function portraits(config) {
+  const { default: sharp } = await import('sharp');
+  const art = config.art || {}, has = hasIn(art), out = [];
+  const pick = [['protagonist', 'PROTAGONIST', ['player']], ['villain', 'ANTAGONIST', ['boss', 'enemy2', 'enemy']], ['minion', 'MINIONS', ['enemy']], ['place', 'SETTING', ['backdrop', 'scenery']]];
+  const used = new Set();
+  for (const [name, role, keys] of pick) {
+    const key = keys.find((k) => has(k) && !used.has(k)); if (!key) continue; used.add(key);
+    const raw = sharp(bytes(art[key]), art[key].startsWith('data:') ? {} : { density: 220 });
+    const png = name === 'place' ? await raw.resize(1280, 720, { fit: 'cover' }).flatten({ background: '#ffffff' }).png().toBuffer()
+      : await raw.resize(860, 860, { fit: 'inside', kernel: 'lanczos3' }).toBuffer().then((b) => sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#ffffff' } }).composite([{ input: b }]).png().toBuffer());
+    const who = (config.characters || []).find((c) => c.art === key);
+    out.push({ file: name + '.png', role, png, text: [config.looks?.[key], who && `(${who.name}: ${who.desc})`].filter(Boolean).join(' ') });
+  }
+  return out;
+}
+
 export async function cover(config) {
   const { default: sharp } = await import('sharp');
-  const art = config.art || {}, sky = config.palette?.sky || [], layers = [], has = (k) => typeof art[k] === 'string' && art[k].length > 20;
+  const art = config.art || {}, sky = config.palette?.sky || [], layers = [], has = hasIn(art);
   const back = ['backdrop', 'room', 'scenery'].find(has), villain = ['boss', 'enemy2', 'enemy', 'threat'].find(has);
   const base = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${color(sky[0], '#2A1760')}"/><stop offset="1" stop-color="${color(sky[1], '#6B3FA8')}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/></svg>`);
   if (back) layers.push({ input: await sharp(bytes(art[back])).resize(W, H, { fit: 'cover' }).png().toBuffer(), left: 0, top: 0 });

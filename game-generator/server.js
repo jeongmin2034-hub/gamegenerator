@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Agent } from './agent.js';
 import { paint, matchColors, PLACE, canPaint, partsOf, sheetOf, applySheet } from './paint.js';
-import { cover } from './cover.js';
+import { cover, portraits } from './cover.js';
 import { parse, merge, buildGame, buildFinal, baseEngine, patchEngine, STYLES, freeCode, singleFile } from './build.js';
 import { zip } from './zip.js';
 
@@ -279,7 +279,6 @@ async function finish(id, body) {
   const config = configOf(id, v), dir = path.join(gameDir(id), 'final');
   let prompt = '';
   try { const old = JSON.parse(fs.readFileSync(path.join(dir, 'trailer.json'), 'utf8')); if (meta.final === v && !old.videoUrl && String(old.prompt).length > 500) prompt = old.prompt; } catch {}
-  fs.rmSync(path.join(dir, 'trailer.mp4'), { force: true });
   fs.rmSync(path.join(dir, 'trailer.json'), { force: true });
   buildFinal(dir, config, engineOf(id, v));
   Object.assign(meta, { final: v, title: config.title, published: null });
@@ -289,24 +288,48 @@ async function finish(id, body) {
 }
 
 const VIDEO = {
-  kling: { sizes: ['480p', '1080p'], set: 'model kling_4_5_preview, prompt_mode director' },
-  seedance: { sizes: ['480p', '720p'], set: 'model seedance_2_5, mode t2v, generate_audio true' },
+  kling: { sizes: ['480p', '1080p'], set: 'model kling_4_5_preview, prompt_mode director', cite: (i) => `<<<image_${i}>>>` },
+  seedance: { sizes: ['480p', '720p'], set: 'model seedance_2_5, generate_audio true', text: ', mode t2v', refs: ', mode omni_reference' },
   wan: { sizes: ['480p', '720p', '1080p'], set: 'model happy_wan, mode generate, generate_audio true' },
   muse: { sizes: [], set: 'model muse_video_2_0, mode generate' }
 };
 function videoSet(model, size) {
   const m = Object.hasOwn(VIDEO, String(model)) ? VIDEO[model] : VIDEO.seedance;
-  return m.set + (m.sizes.length ? `, resolution ${m.sizes.includes(size) ? size : m.sizes[0]}` : '');
+  return { ...m, set: m.set + (m.sizes.length ? `, resolution ${m.sizes.includes(size) ? size : m.sizes[0]}` : '') };
+}
+async function upload(session, pics) {
+  const seen = [];
+  agent.taps.set(session, seen);
+  try { await agent.ask(session, `참고 그림 올리기: higgsfield MCP의 media_upload를 한 번만 호출해. files: ${JSON.stringify(pics.map((p) => ({ filename: p.file, content_type: 'image/png' })))}\n파일은 이 프로그램이 직접 올리니까 curl은 실행하지 마. 주소를 옮겨 적지 말고 DONE이라고만 답해.`, undefined, 120000); }
+  finally { agent.taps.delete(session); }
+  const text = seen.join('\n').replace(/\\u0026/g, '&'), ids = [];
+  for (const p of pics) {
+    const [, link] = new RegExp(`@"?${p.file.replace('.', '\\.')}"?[^']*'(https?://[^'\\s]+)'`).exec(text) || [];
+    const url = new URL(link || ''), [mediaId] = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec(url.pathname) || [];
+    if (!mediaId || (!process.env.TEST_HTTP && (url.protocol !== 'https:' || !url.hostname.endsWith('.higgsfield.ai')))) throw new Error('올릴 주소가 올바르지 않음');
+    const res = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: p.png, signal: AbortSignal.timeout(60000) });
+    if (!res.ok) throw new Error(`그림을 올리지 못함(${res.status})`);
+    ids.push(mediaId);
+  }
+  const reply = await agent.ask(session, `참고 그림 확인: higgsfield MCP의 media_confirm을 호출해. type image, media_ids ${JSON.stringify(ids)}\n모두 확인되면 OK, 하나라도 실패하면 FAIL이라고만 답해.`, undefined, 120000);
+  if (!/ok/i.test(reply) || /fail/i.test(reply)) throw new Error('올린 그림이 확인되지 않음');
+  return ids;
 }
 function trailer(id, config, dir, settings, prompt) {
   return job(async (say) => {
     if (prompt) fs.writeFileSync(path.join(dir, 'trailer.json'), JSON.stringify({ prompt, videoUrl: '', error: '만드는 중에 멈춤' }, null, 2));
     say('힉스필드에 연결하는 중');
     const session = await connect('generate_video');
+    say('게임 캐릭터 그림을 힉스필드에 올리는 중');
+    let pics = [], ids = [], note = '';
+    try { pics = await portraits(config); ids = await upload(session, pics); }
+    catch (e) { ids = []; note = '캐릭터 그림을 올리지 못해서 글 설명으로만 만들었어요.'; console.error('참고 그림:', e.message); }
     say('예고편 장면을 구상하는 중');
+    const cite = settings.cite || ((i) => `reference image ${i}`);
+    const refs = ids.length ? `medias에는 ${JSON.stringify(ids.map((value) => ({ value, role: 'image_references' })))}를 이 순서 그대로 넣어. 프롬프트의 PROTAGONIST 줄 앞에 이 문장을 그대로 넣어: "${pics.map((p, i) => `${p.role} follows ${cite(i + 1)}`).join('; ')}. Keep each design (face, hair, colors, outfit, weapon, body shape) from its reference, redrawn in the feature-film anime style with cinematic proportions; do not copy the pixel or game art style or the white background."` : '이미지는 첨부하지 마.';
     const { title, tagline, topic } = config;
     const about = `주제: ${topic}\n제목: ${title}\n한 줄 소개: ${tagline}`;
-    const reply = await agent.ask(session, `${doc('TRAILER.md').replace('__SETTINGS__', settings)}\n\n## 이번 주제\n\n${about}${prompt ? `\n\n## 이미 완성한 프롬프트\n\n새로 쓰지 말고 아래 프롬프트를 그대로 써서 영상만 만들어.\n\n${prompt}` : ''}`, () => say('애니메이션 예고편을 만드는 중'), 1500000);
+    const reply = await agent.ask(session, `${doc('TRAILER.md').replace('__SETTINGS__', settings.set + ((ids.length ? settings.refs : settings.text) || '')).replace('__REFS__', () => refs)}\n\n## 이번 주제\n\n${about}\n\n## 게임 캐릭터\n\n${pics.map((p) => `- ${p.role}: ${p.text || '참고 그림과 똑같이'}`).join('\n') || '설명 없음. 주제에 맞게 정해.'}${prompt ? `\n\n## 이미 완성한 프롬프트\n\n새로 쓰지 말고 아래 프롬프트를 그대로 써서 영상만 만들어.\n\n${prompt}` : ''}`, () => say('애니메이션 예고편을 만드는 중'), 1500000);
     const data = parse(reply);
     fs.writeFileSync(path.join(dir, 'trailer.json'), JSON.stringify(data, null, 2));
     if (!data.videoUrl) throw new Error(`영상은 만들지 못했어요. ${data.error || ''} 프롬프트는 trailer.json에 저장했어요.`);
@@ -317,7 +340,7 @@ function trailer(id, config, dir, settings, prompt) {
     if (!res.ok) throw new Error('영상을 내려받지 못했어요. 주소는 trailer.json에 있어요.');
     fs.writeFileSync(path.join(dir, 'trailer.mp4'), Buffer.from(await res.arrayBuffer()));
     await share(id, config);
-    return load(id);
+    return { ...load(id), note };
   });
 }
 

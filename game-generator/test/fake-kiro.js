@@ -59,11 +59,17 @@ async function prompt(id, { sessionId, prompt: content }) {
     reply = `<<<<<<< FIND\n${line}\n=======\n${code}\n${line}\n>>>>>>> REPLACE`;
   } else if (text.startsWith('연결 확인')) {
     globalThis.late = (globalThis.late ?? Number(process.env.FAKE_LATE || 0)) - 1; reply = globalThis.late >= 0 ? 'NO' : 'YES';
+  } else if (text.startsWith('참고 그림 올리기')) {
+    const files = JSON.parse(text.match(/files: (\[.*\])/)[1]);
+    if (process.env.FAKE_UPLOAD) send({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: files.map((f, i) => `- id: curl -X PUT -H "Content-Type: image/png" --data-binary @${f.filename} '${process.env.FAKE_UPLOAD}/user/0000000${i}-1111-2222-3333-444444444444.png?X=1&Y=2'. Run`).join('\n') } }] } } });
+    reply = 'DONE';
+  } else if (text.startsWith('참고 그림 확인')) { reply = 'OK';
   } else if (text.includes('generate_image로')) {
     reply = { images: [...text.matchAll(/## 그림 (\d+) \(model \S+, aspect_ratio (\S+), resolution/g)].map((m, i) => ({ index: i, url: process.env.FAKE_IMAGE ? `${process.env.FAKE_IMAGE}/${m[2].replace(':', 'x')}/${(text.split(`## 그림 ${i} `)[1] || '').split('## 그림')[0].match(/Cell \d+/g)?.length || 1}.png` : '', error: process.env.FAKE_IMAGE ? '' : '힉스필드 연결 안 됨' })) };
   } else if (text.includes('이미 만든 게임의 그림을')) {
     reply = { art: Object.fromEntries(text.match(/영어 설명만 써줘: (.+)/)[1].split(', ').map((k) => [k, `FAKE ${k} a chubby space courier`])) };
   } else if (text.includes('generate_video')) {
+    if (process.env.FAKE_DUMP) (await import('node:fs')).writeFileSync(process.env.FAKE_DUMP, text);
     const allowed = [];
     for (const toolCall of [{ title: 'rm -rf generate_video', kind: 'execute' }, { title: 'write file', kind: 'edit' }, { title: 'higgsfield/generate_video', kind: 'other' }]) {
       const pid = 'p' + ++n;
