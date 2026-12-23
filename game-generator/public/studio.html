@@ -6,6 +6,7 @@
 <title>수정하기</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="client.css">
 </head>
 <body>
 <header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계" id="steps"><span>1 만들기</span><span class="on">2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
@@ -45,12 +46,14 @@
 </section>
 </main>
 <script src="app.js"></script>
+<script src="sfx.js"></script>
+<script src="fx.js"></script>
 <script>
 const id = new URLSearchParams(location.search).get('id');
 const NAMES = { survivor: '서바이버라이크', fps: '1인칭 FPS', fighting: '격투', platformer: '플랫포머', puzzle: '퍼즐', mystery: '추리', rhythm: '리듬', free: '자유 장르', first: '1인칭', front: '정면', shooting: '슈팅', racing: '레이싱', back: '3인칭 백뷰', shoulder: '숄더뷰', low: '로우앵글', high: '하이앵글', top: '탑뷰', bird: '버드아이뷰', quarter: '쿼터뷰', quarterL: '쿼터뷰(왼쪽)', side: '사이드뷰', dynamic: '다이나믹뷰' }, STYLE = Object.fromEntries([['cartoon', '카툰'], ['pixel', '픽셀 아트'], ['retro', '레트로 오락실'], ['neon', '네온'], ['watercolor', '수채화'], ['paper', '종이공예'], ['comic', '만화책'], ['noir', '느와르'], ['clay', '클레이'], ['doodle', '공책 낙서']]), LEVEL = { low: '하', mid: '중', high: '상' };
 let meta, version, auto = false;
 const busy = (on) => { for (const b of ['send', 'finish', 'publish', 'repaint']) $(b).disabled = on; };
-const step = (n) => [...$('steps').children].forEach((s, i) => s.classList.toggle('on', i === n));
+const step = (n) => [...$('steps').querySelectorAll('span')].forEach((s, i) => s.classList.toggle('on', i === n));
 function show(v) {
   version = v;
   $('stage').src = '/games/' + id + '/v' + v + '/game.html'; if ($('paint').open) loadParts();
@@ -68,12 +71,14 @@ function render() {
   if (meta.published) $('open').href = meta.published;
   step(meta.published ? 3 : meta.final ? 2 : 1);
 }
-async function work(fn) { busy(true); try { await fn(); } catch (e) { status($('status'), e.message, true); } busy(false); }
+async function work(fn) { busy(true); try { await fn(); } catch (e) { sfx.play('fail'); status($('status'), e.message, true); } busy(false); }
+const icon = () => `genres/${meta.genre}.webp`;
 const say = (m) => status($('status'), m);
 $('form').onsubmit = (e) => { e.preventDefault(); work(async () => {
   const { job } = await api('games/' + id + '/edit', { text: $('ask').value, version });
   $('log').append(make('div', { className: 'me', textContent: $('ask').value })); $('log').scrollTop = 1e6;
   meta = await wait(job, say); $('ask').value = ''; say(''); render(); show(meta.versions.at(-1).n);
+  const v = meta.versions.at(-1); fx.done({ title: `버전 ${v.n} 완성`, text: v.applied[0] || '반영하지 못한 내용이 있어요. 채팅에서 확인해주세요.', icon: icon(), steps: false, actions: [['바로 해보기', '', 'close']] });
 }); };
 let parts = [], part;
 const sheetUrl = () => '/api/games/' + id + '/sheet?v=' + version + '&part=' + part.id;
@@ -87,7 +92,7 @@ const flash = (b, t) => { const old = b.dataset.t || (b.dataset.t = b.textConten
 $('paint').ontoggle = () => loadParts().catch((e) => status($('status'), e.message, true));
 $('copySheet').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': fetch(sheetUrl()).then((r) => r.blob()) })]); flash($('copySheet'), '복사했어요'); } catch { window.open(sheetUrl()); } };
 $('copyAsk').onclick = async () => { await navigator.clipboard.writeText(part.prompt); flash($('copyAsk'), '복사했어요'); };
-$('repaint').onclick = () => work(async () => { const { job } = await api('games/' + id + '/repaint', { version }); meta = await wait(job, say); say('새 그림으로 바꿨어요.'); render(); show(meta.versions.at(-1).n); });
+$('repaint').onclick = () => work(async () => { const { job } = await api('games/' + id + '/repaint', { version }); meta = await wait(job, say); say('새 그림으로 바꿨어요.'); render(); show(meta.versions.at(-1).n); fx.done({ title: '새 그림 완성', text: meta.versions.at(-1).applied[0] || '', icon: icon(), steps: false, actions: [['보러 가기', '', 'close']] }); });
 const putPicture = (file) => work(async () => {
   const res = await fetch('/api/games/' + id + '/art?v=' + version + '&part=' + part.id, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file }), data = await res.json(); if (!res.ok) throw new Error(data.error);
   meta = await wait(data.job, say); say('새 그림을 넣었어요.'); render(); show(meta.versions.at(-1).n); const i = parts.indexOf(part); if (parts[i + 1]) part = parts[i + 1]; await loadParts();
@@ -107,7 +112,7 @@ $('video').onchange = () => { $('hdBox').hidden = !$('video').checked; };
 $('finish').onclick = () => work(async () => {
   const r = await api('games/' + id + '/final', { version, video: $('video').checked, ...film });
   meta = r.meta; render(); say('소개 페이지를 만들었어요.');
-  if (r.job) { const made = await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요. ' + (made.note || '')); }
+  if (r.job) { const made = await wait(r.job, (m) => say('소개 페이지는 먼저 볼 수 있어요. ' + m)); say('애니메이션 예고편까지 완성됐어요. 소개 페이지를 새로고침하세요. ' + (made.note || '')); fx.done({ title: '예고편 완성', text: made.note || meta.title, icon: icon(), steps: false, actions: [['소개 페이지에서 보기', '', $('open').href], ['닫기', 'plain', 'close']] }); }
 });
 $('full').onclick = async () => { try { await $('stage').requestFullscreen(); $('stage').focus(); } catch { status($('status'), '이 브라우저에서는 전체화면을 쓸 수 없어요.', true); } };
 $('publish').onclick = () => work(async () => { say('공개하는 중'); meta = await api('games/' + id + '/publish', {}); say(''); render(); });

@@ -6,6 +6,7 @@
 <title>한줄게임</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="client.css">
 </head>
 <body>
 <header><a class="logo" href="/">한줄게임</a><nav aria-label="진행 단계"><span class="on" aria-current="step">1 만들기</span><span>2 수정</span><span>3 소개·트레일러</span><span>4 공개</span></nav></header>
@@ -55,6 +56,8 @@
 <script src="engine.js"></script>
 <script src="free-example.js"></script>
 <script src="app.js"></script>
+<script src="sfx.js"></script>
+<script src="fx.js"></script>
 <script>
 const OPTIONS = {
   genre: [['shooting', '슈팅'], ['survivor', '서바이버라이크'], ['fps', '1인칭 FPS'], ['fighting', '격투'], ['platformer', '플랫포머'], ['puzzle', '퍼즐'], ['mystery', '추리'], ['rhythm', '리듬'], ['racing', '레이싱'], ['free', '자유 장르']],
@@ -115,12 +118,13 @@ render(); preview();
 $('hints').append(...['밤 배경으로', '목숨 5개', '점점 빨라지게'].map((t) => make('button', { type: 'button', className: 'hint', textContent: '+ ' + t, onclick: () => { const d = $('detail'); d.value = d.value ? d.value + ', ' + t : t; } })));
 $('go').onclick = async () => {
   if (pick.genre === 'free' && !$('kind').value.trim()) { status($('status'), '어떤 게임인지 적어주세요.', true); $('kind').focus(); return; }
-  $('go').disabled = true; $('device').classList.add('on');
+  $('go').disabled = true; $('device').classList.add('on'); const icon = $('face').src; fx.start($('topic').value, icon);
   try {
     const { job } = await api('games', { ...pick, topic: $('topic').value, detail: (pick.genre === 'free' && $('kind').value ? `게임 종류: ${$('kind').value}. ` : '') + $('detail').value });
-    const meta = await wait(job, (m) => status($('status'), m));
-    location.href = 'studio.html?id=' + meta.id;
-  } catch (e) { status($('status'), e.message, true); $('go').disabled = false; $('device').classList.remove('on'); }
+    const meta = await wait(job, (m) => { status($('status'), m); fx.update(m); });
+    const play = () => { location.href = 'studio.html?id=' + meta.id; };
+    status($('status'), '완성했어요.'); fx.done({ title: meta.title, text: '게임이 완성됐어요', icon, actions: [['플레이하기', '', play]] });
+  } catch (e) { fx.close(); sfx.play('fail'); status($('status'), e.message, true); $('go').disabled = false; $('device').classList.remove('on'); }
 };
 const recent = () => api('games').then((l) => { $('recent').hidden = !l.length; $('games').replaceChildren(...l.slice(0, 6).map((g) => make('a', { className: 'hint row', href: 'studio.html?id=' + g.id, textContent: g.title, style: 'text-decoration:none;color:inherit;font-weight:500' }))); }).catch(() => {});
 recent();

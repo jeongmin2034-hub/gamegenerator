@@ -235,9 +235,40 @@
     }
     start() { this.reset(0); this.playing = true; this.keys = {}; this.run('onStart'); }
     run(name, arg) { const f = this.cfg.hooks[name]; if (f) try { f(this, arg); } catch (e) { this.cfg.hooks[name] = null; console.warn('custom.js', e); } }
+    audio() {
+      if (this.ac) return this.ac;
+      const a = this.ac = new AudioContext(), out = a.createDynamicsCompressor(), m = this.out = a.createGain(), len = a.sampleRate, n = this.noise = a.createBuffer(1, len, len), d = n.getChannelData(0), room = a.createConvolver(), ir = a.createBuffer(2, len * 0.9, len), wet = a.createGain();
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      for (let c = 0; c < 2; c++) { const r = ir.getChannelData(c); for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / r.length, 3.4); }
+      out.threshold.value = -14; out.ratio.value = 5; m.gain.value = 0.9; room.buffer = ir; wet.gain.value = 0.16; m.connect(out); m.connect(wet).connect(room).connect(out); out.connect(a.destination); return a;
+    }
+    tone(type, f, to, d, v, at = 0, cut = 0) {
+      const a = this.ac, t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(Math.max(20, f), t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      if (cut) { const l = a.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(cut, t); l.frequency.exponentialRampToValueAtTime(Math.max(120, cut * 0.25), t + d); o.connect(l).connect(g); } else o.connect(g);
+      g.connect(this.out); o.start(t); o.stop(t + d + 0.02);
+    }
+    hiss(kind, f, to, d, v, at = 0, q = 0.8) {
+      const a = this.ac, t = a.currentTime + at, s = a.createBufferSource(), l = a.createBiquadFilter(), g = a.createGain(); s.buffer = this.noise; s.loop = true; l.type = kind; l.Q.value = q; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(l).connect(g).connect(this.out); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02);
+    }
     beep(f, d = 0.08, type = 'square', to = f, v = 0.05) {
       if (this.cfg.mode !== 'play' || this.mute) return;
-      try { const a = this.ac = this.ac || new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime); o.frequency.exponentialRampToValueAtTime(to, a.currentTime + d); g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d); } catch (e) { this.mute = true; }
+      try {
+        const a = this.audio(); if (a.state === 'suspended') a.resume(); const now = a.currentTime, up = to > f, key = type + (up ? 1 : 0) + (f > 500 ? 1 : 0); this.heard = this.heard || {}; if (now - (this.heard[key] || -1) < 0.03) return; this.heard[key] = now;
+        const k = Math.min(0.5, v * 3.4), S = this.tone.bind(this), N = this.hiss.bind(this);
+        if (f > 3000) N('highpass', 7000, 9000, 0.05, k);
+        else if (type === 'sawtooth' && !up && f <= 100) { S('sawtooth', f, to, d * 1.4, k * 0.8, 0, 700); S('sawtooth', f * 1.02, to * 0.98, d * 1.4, k * 0.8, 0, 500); S('sine', 62, 34, d * 1.5, k * 1.3); N('lowpass', 900, 90, d * 1.5, k * 0.9); }
+        else if (type === 'sawtooth' && !up) { const big = d >= 0.3; S('sine', Math.min(190, f * 0.8), 38, big ? 0.5 : 0.17, k * 1.7); N('lowpass', big ? 2600 : 3800, big ? 110 : 420, big ? 0.6 : 0.13, k * 1.4); N('bandpass', 2300, 900, 0.045, k * 1.1, 0, 1.3); if (big) N('lowpass', 500, 60, 0.95, k * 0.8, 0.05); }
+        else if (type === 'sawtooth') { N('bandpass', 380, 4200, d * 1.2, k * 1.1, 0, 1.5); S('sawtooth', f, to, d, k * 0.45, 0, 2600); S('sine', 120, 42, 0.4, k * 1.3, d * 0.75); }
+        else if (type === 'square' && !up && f >= 500) { S('sawtooth', f * 2.1, Math.max(90, to * 0.7), Math.max(0.1, d * 1.6), k * 0.75, 0, 5200); S('sine', 170, 55, 0.08, k * 1.2); N('highpass', 2600, 1300, 0.035, k * 0.8); }
+        else if (type === 'square' && !up) { S('sine', f, to * 0.6, 0.16, k * 1.2); N('lowpass', 1800, 300, 0.11, k); }
+        else if (up && d >= 0.25) { [1, 1.26, 1.498, 2, 2.52].forEach((r, i) => { S('triangle', f * r * 1.2, f * r * 1.2, 0.34, k * 0.55, i * 0.055); S('sine', f * r * 4.8, f * r * 4.8, 0.2, k * 0.12, i * 0.055); }); N('highpass', 5000, 9000, 0.4, k * 0.14, 0.1); }
+        else if (up && f <= 400) { S('sine', f, to, d * 1.2, k * 1.1); N('bandpass', 700, 2600, d, k * 0.4, 0, 1); }
+        else if (up) { S('sine', f * 1.5, f * 1.5, 0.09, k * 0.75); S('sine', f * 2, f * 2, 0.24, k * 0.75, 0.055); S('sine', f * 5.02, f * 5.02, 0.1, k * 0.14, 0.055); }
+        else if (to < f * 0.6 && d >= 0.3) [1, 0.84, 0.63].forEach((r, i) => S('triangle', f * r, f * r * 0.97, 0.4, k * 0.8, i * 0.13));
+        else { S(type === 'square' ? 'triangle' : type, f, to, Math.max(0.09, d * 1.3), k * 0.8, 0, 3200); S('sine', f * 2, to * 2, Math.max(0.06, d * 0.7), k * 0.22); }
+      } catch (e) { this.mute = true; }
     }
 
     tick(now) {
