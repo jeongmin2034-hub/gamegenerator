@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Agent } from './agent.js';
 import { paint, matchColors, PLACE, canPaint, partsOf, sheetOf, applySheet } from './paint.js';
-import { parse, merge, buildGame, buildFinal, baseEngine, patchEngine, STYLES, freeCode } from './build.js';
+import { parse, merge, buildGame, buildFinal, baseEngine, patchEngine, STYLES, freeCode, singleFile } from './build.js';
 import { zip } from './zip.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -373,6 +373,10 @@ http.createServer(async (req, res) => {
       if (kind === 'games' && act === 'download' && !post) {
         const { name, data } = bundle(id);
         return res.writeHead(200, { 'content-type': 'application/zip', 'content-length': data.length, 'content-disposition': `attachment; filename="game.zip"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}` }).end(data);
+      }
+      if (kind === 'games' && act === 'single' && !post) {
+        const meta = load(id); if (!meta.final) throw new Bad('먼저 소개 페이지를 만들어주세요.');
+        return res.writeHead(200, { 'content-type': TYPES['.html'], 'content-disposition': `attachment; filename="game.html"; filename*=UTF-8''${encodeURIComponent(meta.title.replace(/[\\/:*?"<>|]/g, '') + '.html').replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}` }).end(singleFile(path.join(gameDir(id), 'final')));
       }
       if (kind === 'games' && act === 'parts' && !post) return send(200, partsOf(configOf(id, Number(q('v')))).map(({ keys, ...x }) => x));
       if (kind === 'games' && act === 'sheet' && !post) { const png = await sheetOf(configOf(id, Number(q('v'))), q('part')); return res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }).end(png); }
