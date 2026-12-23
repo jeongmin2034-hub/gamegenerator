@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Agent } from './agent.js';
 import { paint, matchColors, PLACE, canPaint, partsOf, sheetOf, applySheet } from './paint.js';
+import { cover } from './cover.js';
 import { parse, merge, buildGame, buildFinal, baseEngine, patchEngine, STYLES, freeCode, singleFile } from './build.js';
 import { zip } from './zip.js';
 
@@ -262,7 +263,17 @@ function redraw(id, from, part, image) {
   });
 }
 
-function finish(id, body) {
+const fileTitle = (meta) => meta.title.replace(/[\\/:*?"<>|.\x00-\x1f]/g, '').trim() || 'game';
+async function share(id, config) {
+  const dir = path.join(OUT, 'upload'), name = path.join(dir, fileTitle(load(id)));
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(name + '.html', singleFile(path.join(gameDir(id), 'final')));
+    fs.writeFileSync(name + ' 대표 이미지.png', await cover(config));
+  } catch (e) { console.error('공유용 파일 저장 실패:', e.message); }
+}
+
+async function finish(id, body) {
   const meta = load(id), v = Number(body.version);
   if (!meta.versions.some((x) => x.n === v)) throw new Bad('버전을 찾을 수 없어요.');
   const config = configOf(id, v), dir = path.join(gameDir(id), 'final');
@@ -273,6 +284,7 @@ function finish(id, body) {
   buildFinal(dir, config, engineOf(id, v));
   Object.assign(meta, { final: v, title: config.title, published: null });
   save(meta);
+  await share(id, config);
   return { meta, ...(body.video ? trailer(id, config, dir, videoSet(body.model, body.size), prompt) : {}) };
 }
 
@@ -304,6 +316,7 @@ function trailer(id, config, dir, settings, prompt) {
     const res = await fetch(url);
     if (!res.ok) throw new Error('영상을 내려받지 못했어요. 주소는 trailer.json에 있어요.');
     fs.writeFileSync(path.join(dir, 'trailer.mp4'), Buffer.from(await res.arrayBuffer()));
+    await share(id, config);
     return load(id);
   });
 }
@@ -376,7 +389,7 @@ http.createServer(async (req, res) => {
       }
       if (kind === 'games' && act === 'single' && !post) {
         const meta = load(id); if (!meta.final) throw new Bad('먼저 소개 페이지를 만들어주세요.');
-        return res.writeHead(200, { 'content-type': TYPES['.html'], 'content-disposition': `attachment; filename="game.html"; filename*=UTF-8''${encodeURIComponent(meta.title.replace(/[\\/:*?"<>|]/g, '') + '.html').replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}` }).end(singleFile(path.join(gameDir(id), 'final')));
+        return res.writeHead(200, { 'content-type': TYPES['.html'], 'content-disposition': `attachment; filename="game.html"; filename*=UTF-8''${encodeURIComponent(fileTitle(meta) + '.html').replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16))}` }).end(singleFile(path.join(gameDir(id), 'final')));
       }
       if (kind === 'games' && act === 'parts' && !post) return send(200, partsOf(configOf(id, Number(q('v')))).map(({ keys, ...x }) => x));
       if (kind === 'games' && act === 'sheet' && !post) { const png = await sheetOf(configOf(id, Number(q('v'))), q('part')); return res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }).end(png); }
@@ -384,7 +397,7 @@ http.createServer(async (req, res) => {
       if (kind === 'games' && id && !act && !post) return send(200, load(id));
       if (kind === 'games' && post && act === 'repaint') return send(200, repaint(id, await bodyOf(req)));
       if (kind === 'games' && post && act === 'edit') return send(200, edit(id, await bodyOf(req)));
-      if (kind === 'games' && post && act === 'final') return send(200, finish(id, await bodyOf(req)));
+      if (kind === 'games' && post && act === 'final') return send(200, await finish(id, await bodyOf(req)));
       if (kind === 'games' && post && act === 'publish') return send(200, await publish(id));
       return send(404, { error: '없는 주소예요.' });
     }
