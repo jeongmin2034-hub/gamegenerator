@@ -9,16 +9,26 @@
 html, body { margin: 0; height: 100%; background: #171A2B; }
 body { display: grid; place-items: center; font-family: 'Bagel Fat One', sans-serif; overflow: hidden; }
 canvas { display: block; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+#back { position: fixed; top: 16px; left: 16px; min-height: 48px; padding: 0 20px; font: inherit; font-size: 19px; color: #171A2B; background: #fff; border: 2px solid #171A2B; border-radius: 12px; cursor: pointer; }
+#back:hover { background: #FFCF24; }
+#back:focus-visible { outline: 3px solid #FFCF24; outline-offset: 2px; }
+#back[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="게임 화면. 방향키로 움직이고 스페이스로 공격"></canvas>
+<button type="button" id="back" hidden>← 이전으로</button>
 <script>__ENGINE__</script>
 <script>__HOOKS__</script>
 <script>
 const config = __CONFIG__;
 const canvas = document.getElementById('game');
-HanGame.create(canvas, { ...config, mode: 'play', hooks: window.HOOKS || {} });
+const game = HanGame.create(canvas, { ...config, mode: 'play', hooks: window.HOOKS || {} });
+if (window.top === window) {
+  const back = document.getElementById('back');
+  back.onclick = () => { location.href = 'intro.html'; };
+  setInterval(() => { back.hidden = game.playing && !game.over; if (game.over && document.pointerLockElement) document.exitPointerLock(); }, 150);
+}
 canvas.focus();
 addEventListener('focus', () => canvas.focus());
 </script>
